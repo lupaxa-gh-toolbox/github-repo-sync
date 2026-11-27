@@ -13,26 +13,9 @@ from collections.abc import Sequence
 from pathlib import Path
 import sys
 
-from .commands import (
-    run_plan,
-    run_status,
-    run_sync,
-    run_validate,
-)
-from .constants import (
-    DEFAULT_CONFIG_DIRECTORY,
-    DEFAULT_CONFIG_FILENAME,
-    DEFAULT_WORKER_COUNT,
-    EXIT_FAILURE,
-    PROGRAM_ALIAS,
-    PROGRAM_VERSION_STRING,
-)
-from .display import (
-    configure_console,
-    print_error,
-    print_system,
-    print_unhandled_error,
-)
+from .commands import run_plan, run_status, run_sync, run_validate
+from .constants import DEFAULT_CONFIG_DIRECTORY, DEFAULT_CONFIG_FILENAME, DEFAULT_WORKER_COUNT, EXIT_FAILURE, PROGRAM_ALIAS, PROGRAM_VERSION_STRING
+from .display import configure_console, print_error, print_system, print_unhandled_error
 
 
 def create_parser() -> argparse.ArgumentParser:
@@ -46,10 +29,7 @@ def create_parser() -> argparse.ArgumentParser:
 
     parser = argparse.ArgumentParser(
         prog=PROGRAM_ALIAS,
-        description=(
-            "Clone and update configured GitHub repositories while "
-            "protecting repositories with unsafe local states."
-        ),
+        description=("Clone and update configured GitHub repositories while protecting repositories with unsafe local states."),
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=(
             "Examples:\n"
@@ -83,9 +63,7 @@ def create_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _add_mode_arguments(
-    parser: argparse.ArgumentParser,
-) -> None:
+def _add_mode_arguments(parser: argparse.ArgumentParser) -> None:
     """
     Add mutually exclusive operating mode arguments.
 
@@ -98,49 +76,24 @@ def _add_mode_arguments(
 
     """
 
-    group = parser.add_argument_group(
-        "operating modes",
-        (
-            "Select an alternative operating mode. When none is selected, "
-            "configured repositories are synchronised."
-        ),
-    )
+    group = parser.add_argument_group("operating modes", ("Select an alternative operating mode. When none is selected, configured repositories are synchronised."))
 
     modes = group.add_mutually_exclusive_group()
 
-    modes.add_argument(
-        "--validate",
-        action="store_true",
-        help=(
-            "Validate and normalise the configuration, print a compact "
-            "validation result, and exit without synchronising repositories."
-        ),
-    )
+    modes.add_argument("--validate", action="store_true", help=("Validate and normalise the configuration, print a compact validation result, and exit without synchronising repositories."))
 
     modes.add_argument(
-        "--plan",
-        action="store_true",
-        help=(
-            "Display the resolved synchronisation plan, including effective "
-            "clone protocols and repository destinations, then exit without "
-            "modifying repositories."
-        ),
+        "--plan", action="store_true", help=("Display the resolved synchronisation plan, including effective clone protocols and repository destinations, then exit without modifying repositories.")
     )
 
     modes.add_argument(
         "--status",
         action="store_true",
-        help=(
-            "Check configured repositories for unclean or unpushed local state "
-            "and exit without changing working trees, branches, or commits "
-            "(online mode may fetch remote-tracking refs)."
-        ),
+        help=("Check configured repositories for unclean or unpushed local state and exit without changing working trees, branches, or commits (online mode may fetch remote-tracking refs)."),
     )
 
 
-def _add_status_arguments(
-    parser: argparse.ArgumentParser,
-) -> None:
+def _add_status_arguments(parser: argparse.ArgumentParser) -> None:
     """
     Add status-check options.
 
@@ -152,25 +105,12 @@ def _add_status_arguments(
 
     status = parser.add_argument_group("status options")
 
-    status.add_argument(
-        "--ignore-clean",
-        action="store_true",
-        help="With --status, omit repositories that are fully clean from output.",
-    )
+    status.add_argument("--ignore-clean", action="store_true", help="With --status, omit repositories that are fully clean from output.")
 
-    status.add_argument(
-        "--offline",
-        action="store_true",
-        help=(
-            "With --status, skip fetching remotes and compare against existing "
-            "remote-tracking refs."
-        ),
-    )
+    status.add_argument("--offline", action="store_true", help=("With --status, skip fetching remotes and compare against existing remote-tracking refs."))
 
 
-def _add_sync_behaviour_arguments(
-    parser: argparse.ArgumentParser,
-) -> None:
+def _add_sync_behaviour_arguments(parser: argparse.ArgumentParser) -> None:
     """
     Add synchronisation behaviour arguments.
 
@@ -183,19 +123,11 @@ def _add_sync_behaviour_arguments(
     group = parser.add_argument_group("synchronisation")
 
     group.add_argument(
-        "--recover-rewritten-history",
-        action="store_true",
-        help=(
-            "Reset a clean local branch onto rewritten remote history "
-            "(no shared ancestor). Without this flag those repositories "
-            "are skipped."
-        ),
+        "--recover-rewritten-history", action="store_true", help=("Reset a clean local branch onto rewritten remote history (no shared ancestor). Without this flag those repositories are skipped.")
     )
 
 
-def _add_concurrency_arguments(
-    parser: argparse.ArgumentParser,
-) -> None:
+def _add_concurrency_arguments(parser: argparse.ArgumentParser) -> None:
     """
     Add concurrency arguments for synchronisation and status checks.
 
@@ -221,9 +153,7 @@ def _add_concurrency_arguments(
     )
 
 
-def _add_configuration_arguments(
-    parser: argparse.ArgumentParser,
-) -> None:
+def _add_configuration_arguments(parser: argparse.ArgumentParser) -> None:
     """
     Add configuration-related arguments.
 
@@ -252,9 +182,7 @@ def _add_configuration_arguments(
     )
 
 
-def _add_presentation_arguments(
-    parser: argparse.ArgumentParser,
-) -> None:
+def _add_presentation_arguments(parser: argparse.ArgumentParser) -> None:
     """
     Add console presentation arguments.
 
@@ -266,41 +194,16 @@ def _add_presentation_arguments(
 
     group = parser.add_argument_group("presentation")
 
-    group.add_argument(
-        "--no-header",
-        action="store_true",
-        help="Do not print the application heading.",
-    )
+    group.add_argument("--no-header", action="store_true", help="Do not print the application heading.")
 
-    group.add_argument(
-        "--no-colour",
-        "--no-color",
-        dest="no_colour",
-        action="store_true",
-        help="Disable coloured console output.",
-    )
+    group.add_argument("--no-colour", "--no-color", dest="no_colour", action="store_true", help="Disable coloured console output.")
 
-    group.add_argument(
-        "--console-width",
-        type=_positive_integer,
-        metavar="COLUMNS",
-        help=(
-            "Set the console width explicitly. The application will still "
-            "constrain the value to its supported range."
-        ),
-    )
+    group.add_argument("--console-width", type=_positive_integer, metavar="COLUMNS", help=("Set the console width explicitly. The application will still constrain the value to its supported range."))
 
-    group.add_argument(
-        "--version",
-        action="version",
-        version=PROGRAM_VERSION_STRING,
-        help="Show the program version and exit.",
-    )
+    group.add_argument("--version", action="version", version=PROGRAM_VERSION_STRING, help="Show the program version and exit.")
 
 
-def _add_sync_output_arguments(
-    parser: argparse.ArgumentParser,
-) -> None:
+def _add_sync_output_arguments(parser: argparse.ArgumentParser) -> None:
     """
     Add synchronisation output arguments.
 
@@ -315,46 +218,20 @@ def _add_sync_output_arguments(
 
     group = parser.add_argument_group("synchronisation output")
 
-    group.add_argument(
-        "--no-configuration",
-        action="store_true",
-        help="Do not print the configuration summary before synchronising.",
-    )
+    group.add_argument("--no-configuration", action="store_true", help="Do not print the configuration summary before synchronising.")
 
-    group.add_argument(
-        "--no-progress",
-        action="store_true",
-        help="Disable the repository synchronisation progress display.",
-    )
+    group.add_argument("--no-progress", action="store_true", help="Disable the repository synchronisation progress display.")
 
-    group.add_argument(
-        "--no-repository-output",
-        action="store_true",
-        help=("Do not print an individual result for each synchronised repository."),
-    )
+    group.add_argument("--no-repository-output", action="store_true", help=("Do not print an individual result for each synchronised repository."))
 
-    group.add_argument(
-        "--results-table",
-        action="store_true",
-        help=("Print a detailed table containing every repository result."),
-    )
+    group.add_argument("--results-table", action="store_true", help=("Print a detailed table containing every repository result."))
 
-    group.add_argument(
-        "--no-failure-table",
-        action="store_true",
-        help="Do not print the detailed repository failure table.",
-    )
+    group.add_argument("--no-failure-table", action="store_true", help="Do not print the detailed repository failure table.")
 
-    group.add_argument(
-        "--no-summary-table",
-        action="store_true",
-        help="Do not print the Rich synchronisation summary table.",
-    )
+    group.add_argument("--no-summary-table", action="store_true", help="Do not print the Rich synchronisation summary table.")
 
 
-def _positive_integer(
-    value: str,
-) -> int:
+def _positive_integer(value: str) -> int:
     """
     Parse a positive integer argument.
 
@@ -382,9 +259,7 @@ def _positive_integer(
     return parsed_value
 
 
-def _run_selected_mode(
-    arguments: argparse.Namespace,
-) -> int:
+def _run_selected_mode(arguments: argparse.Namespace) -> int:
     """
     Execute the selected operating mode.
 
@@ -410,23 +285,15 @@ def _run_selected_mode(
         print_error("--offline can only be used with --status.")
         return EXIT_FAILURE
 
-    if arguments.recover_rewritten_history and (
-        arguments.status or arguments.validate or arguments.plan
-    ):
+    if arguments.recover_rewritten_history and (arguments.status or arguments.validate or arguments.plan):
         print_error("--recover-rewritten-history can only be used when synchronising.")
         return EXIT_FAILURE
 
     if arguments.validate:
-        return run_validate(
-            config_path=arguments.config_path,
-            show_header=show_header,
-        )
+        return run_validate(config_path=arguments.config_path, show_header=show_header)
 
     if arguments.plan:
-        return run_plan(
-            config_path=arguments.config_path,
-            show_header=show_header,
-        )
+        return run_plan(config_path=arguments.config_path, show_header=show_header)
 
     if arguments.status:
         return run_status(
@@ -455,9 +322,7 @@ def _run_selected_mode(
     )
 
 
-def main(
-    argv: Sequence[str] | None = None,
-) -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     """
     Run the command-line interface.
 
@@ -481,10 +346,7 @@ def main(
     try:
         arguments = parser.parse_args(effective_arguments)
 
-        configure_console(
-            width=arguments.console_width,
-            no_colour=arguments.no_colour,
-        )
+        configure_console(width=arguments.console_width, no_colour=arguments.no_colour)
 
         return int(_run_selected_mode(arguments))
     except KeyboardInterrupt:

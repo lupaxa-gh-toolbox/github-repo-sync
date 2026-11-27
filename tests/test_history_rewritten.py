@@ -9,10 +9,7 @@ from git import Repo
 import pytest
 
 from lupaxa.github_repo_sync.exceptions import RepositorySyncError
-from lupaxa.github_repo_sync.git_operations import (
-    check_repository_status,
-    update_repository,
-)
+from lupaxa.github_repo_sync.git_operations import check_repository_status, update_repository
 
 
 def _seed_clone(tmp_path: Path, org: str, repo_name: str) -> Path:
@@ -31,10 +28,7 @@ def _seed_clone(tmp_path: Path, org: str, repo_name: str) -> Path:
 
     origin_url = f"https://github.com/{org}/{repo_name}.git"
     origin = repository.create_remote("origin", origin_url)
-    repository.git.update_ref(
-        "refs/remotes/origin/main",
-        repository.head.commit.hexsha,
-    )
+    repository.git.update_ref("refs/remotes/origin/main", repository.head.commit.hexsha)
     repository.heads.main.set_tracking_branch(origin.refs.main)
     repository.close()
 
@@ -47,11 +41,7 @@ def _point_origin_at_orphan_commit(work: Path) -> str:
         (work / "RESET").write_text("reset-history\n", encoding="utf-8")
         repository.index.add(["RESET"])
         tree = repository.index.write_tree()
-        orphan_sha = repository.git.commit_tree(
-            str(tree),
-            "-m",
-            "The initial commit",
-        )
+        orphan_sha = repository.git.commit_tree(str(tree), "-m", "The initial commit")
         repository.git.update_ref("refs/remotes/origin/main", orphan_sha)
         repository.git.reset("--hard", "HEAD")
         return orphan_sha
@@ -59,9 +49,7 @@ def _point_origin_at_orphan_commit(work: Path) -> str:
         repository.close()
 
 
-def test_status_classifies_unrelated_histories_as_history_rewritten(
-    tmp_path: Path,
-) -> None:
+def test_status_classifies_unrelated_histories_as_history_rewritten(tmp_path: Path) -> None:
     work = _seed_clone(tmp_path, "org", "repo")
     _point_origin_at_orphan_commit(work)
 
@@ -73,9 +61,7 @@ def test_status_classifies_unrelated_histories_as_history_rewritten(
     assert "shared ancestor" in result["message"].lower()
 
 
-def test_status_keeps_diverged_when_histories_share_an_ancestor(
-    tmp_path: Path,
-) -> None:
+def test_status_keeps_diverged_when_histories_share_an_ancestor(tmp_path: Path) -> None:
     work = _seed_clone(tmp_path, "org", "repo")
     repository = Repo(work)
     try:
@@ -100,10 +86,7 @@ def test_status_keeps_diverged_when_histories_share_an_ancestor(
     assert result["behind"] >= 1
 
 
-def test_update_skips_rewritten_history_by_default(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_update_skips_rewritten_history_by_default(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     work = _seed_clone(tmp_path, "org", "repo")
     _point_origin_at_orphan_commit(work)
     original_head = Repo(work).head.commit.hexsha
@@ -117,30 +100,19 @@ def test_update_skips_rewritten_history_by_default(
     assert Repo(work).head.commit.hexsha == original_head
 
 
-def test_update_resets_rewritten_history_when_requested(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_update_resets_rewritten_history_when_requested(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     work = _seed_clone(tmp_path, "org", "repo")
     orphan_sha = _point_origin_at_orphan_commit(work)
     monkeypatch.setattr("git.remote.Remote.fetch", MagicMock(return_value=[]))
 
-    outcome = update_repository(
-        work,
-        "org",
-        "repo",
-        recover_rewritten_history=True,
-    )
+    outcome = update_repository(work, "org", "repo", recover_rewritten_history=True)
 
     assert outcome == "reset-rewritten"
     assert Repo(work).head.commit.hexsha == orphan_sha
     assert (work / "RESET").read_text(encoding="utf-8") == "reset-history\n"
 
 
-def test_recover_flag_does_not_override_dirty_working_tree(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_recover_flag_does_not_override_dirty_working_tree(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     work = _seed_clone(tmp_path, "org", "repo")
     orphan_sha = _point_origin_at_orphan_commit(work)
     original_head = Repo(work).head.commit.hexsha
@@ -148,12 +120,7 @@ def test_recover_flag_does_not_override_dirty_working_tree(
     monkeypatch.setattr("git.remote.Remote.fetch", MagicMock(return_value=[]))
 
     with pytest.raises(RepositorySyncError) as exc_info:
-        update_repository(
-            work,
-            "org",
-            "repo",
-            recover_rewritten_history=True,
-        )
+        update_repository(work, "org", "repo", recover_rewritten_history=True)
 
     assert exc_info.value.result == "dirty"
     assert Repo(work).head.commit.hexsha == original_head
@@ -174,9 +141,7 @@ def test_recover_rewritten_history_rejected_with_status() -> None:
     assert main(["--status", "--recover-rewritten-history"]) == 1
 
 
-def test_main_passes_recover_flag_to_run_sync(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_main_passes_recover_flag_to_run_sync(monkeypatch: pytest.MonkeyPatch) -> None:
     from lupaxa.github_repo_sync.cli import main
 
     seen: dict[str, object] = {}

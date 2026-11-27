@@ -16,38 +16,15 @@ import time
 from typing import TypeVar
 from urllib.parse import urlparse
 
-from git import (
-    GitCommandError,
-    InvalidGitRepositoryError,
-    NoSuchPathError,
-    Repo,
-)
+from git import GitCommandError, InvalidGitRepositoryError, NoSuchPathError, Repo
 
-from .constants import (
-    DEFAULT_REMOTE_NAME,
-    GIT_TRANSIENT_RETRY_ATTEMPTS,
-    GIT_TRANSIENT_RETRY_BACKOFF_SECONDS,
-    GITHUB_HOSTNAME,
-    GITHUB_HTTPS_BASE_URL,
-    GITHUB_SSH_USER,
-)
+from .constants import DEFAULT_REMOTE_NAME, GIT_TRANSIENT_RETRY_ATTEMPTS, GIT_TRANSIENT_RETRY_BACKOFF_SECONDS, GITHUB_HOSTNAME, GITHUB_HTTPS_BASE_URL, GITHUB_SSH_USER
 from .exceptions import RepositorySyncError
-from .models import (
-    CloneProtocol,
-    RepositoryInspection,
-    RepositoryProblemStatus,
-    RepositoryStatusCheck,
-    RepositoryStatusCheckStatus,
-    RepositoryUpdateOutcome,
-)
+from .models import CloneProtocol, RepositoryInspection, RepositoryProblemStatus, RepositoryStatusCheck, RepositoryStatusCheckStatus, RepositoryUpdateOutcome
 from .utils import is_repository_problem_status
 
 
-def build_clone_url(
-    organisation_name: str,
-    repository_name: str,
-    clone_protocol: CloneProtocol,
-) -> str:
+def build_clone_url(organisation_name: str, repository_name: str, clone_protocol: CloneProtocol) -> str:
     """
     Build the Git clone URL for a GitHub repository.
 
@@ -62,10 +39,7 @@ def build_clone_url(
     """
 
     if clone_protocol == "ssh":
-        return (
-            f"{GITHUB_SSH_USER}@{GITHUB_HOSTNAME}:"
-            f"{organisation_name}/{repository_name}.git"
-        )
+        return f"{GITHUB_SSH_USER}@{GITHUB_HOSTNAME}:{organisation_name}/{repository_name}.git"
 
     return f"{GITHUB_HTTPS_BASE_URL}/{organisation_name}/{repository_name}.git"
 
@@ -81,10 +55,7 @@ def ensure_git_available() -> None:
 
     """
 
-    configured_git = os.environ.get(
-        "GIT_PYTHON_GIT_EXECUTABLE",
-        "git",
-    )
+    configured_git = os.environ.get("GIT_PYTHON_GIT_EXECUTABLE", "git")
 
     if shutil.which(configured_git) is not None:
         return
@@ -94,16 +65,10 @@ def ensure_git_available() -> None:
     if configured_path.is_file() and os.access(configured_path, os.X_OK):
         return
 
-    raise RepositorySyncError(
-        "Git is not installed or is not available in PATH.",
-        result="failed",
-    )
+    raise RepositorySyncError("Git is not installed or is not available in PATH.", result="failed")
 
 
-def ensure_directory(
-    directory: Path,
-    description: str,
-) -> None:
+def ensure_directory(directory: Path, description: str) -> None:
     """
     Ensure a directory exists and provides the required permissions.
 
@@ -123,43 +88,24 @@ def ensure_directory(
     try:
         exists = directory.exists()
     except OSError as exc:
-        raise RepositorySyncError(
-            f"Could not inspect {description.lower()} '{directory}': {exc}",
-            result="inaccessible",
-        ) from exc
+        raise RepositorySyncError(f"Could not inspect {description.lower()} '{directory}': {exc}", result="inaccessible") from exc
 
     if exists:
         try:
             is_directory = directory.is_dir()
         except OSError as exc:
-            raise RepositorySyncError(
-                f"Could not inspect {description.lower()} '{directory}': {exc}",
-                result="inaccessible",
-            ) from exc
+            raise RepositorySyncError(f"Could not inspect {description.lower()} '{directory}': {exc}", result="inaccessible") from exc
 
         if not is_directory:
-            raise RepositorySyncError(
-                f"{description} exists but is not a directory: {directory}",
-                result="invalid",
-            )
+            raise RepositorySyncError(f"{description} exists but is not a directory: {directory}", result="invalid")
 
     if not exists:
         try:
-            directory.mkdir(
-                parents=True,
-                exist_ok=True,
-            )
+            directory.mkdir(parents=True, exist_ok=True)
         except PermissionError as exc:
-            raise RepositorySyncError(
-                f"Permission denied while creating "
-                f"{description.lower()} '{directory}'.",
-                result="inaccessible",
-            ) from exc
+            raise RepositorySyncError(f"Permission denied while creating {description.lower()} '{directory}'.", result="inaccessible") from exc
         except OSError as exc:
-            raise RepositorySyncError(
-                f"Could not create {description.lower()} '{directory}': {exc}",
-                result="inaccessible",
-            ) from exc
+            raise RepositorySyncError(f"Could not create {description.lower()} '{directory}': {exc}", result="inaccessible") from exc
 
     missing_permissions: list[str] = []
 
@@ -175,17 +121,10 @@ def ensure_directory(
     if missing_permissions:
         permissions = ", ".join(missing_permissions)
 
-        raise RepositorySyncError(
-            f"{description} does not provide the required "
-            f"permissions ({permissions}): {directory}",
-            result="inaccessible",
-        )
+        raise RepositorySyncError(f"{description} does not provide the required permissions ({permissions}): {directory}", result="inaccessible")
 
 
-_GIT_STREAM_PREFIX = re.compile(
-    r"std(?:err|out):\s*'(.*)'",
-    flags=re.DOTALL,
-)
+_GIT_STREAM_PREFIX = re.compile(r"std(?:err|out):\s*'(.*)'", flags=re.DOTALL)
 
 _TRANSIENT_GIT_MARKERS: tuple[str, ...] = (
     "banner exchange",
@@ -260,10 +199,7 @@ def format_git_error(error: GitCommandError) -> str:
 
     parts: list[str] = []
 
-    for candidate in (
-        error.stderr,
-        error.stdout,
-    ):
+    for candidate in (error.stderr, error.stdout):
         message = _git_stream_text(candidate)
 
         if message and message not in parts:
@@ -343,9 +279,7 @@ def run_with_transient_retry(operation: Callable[[], _T]) -> _T:
     raise RuntimeError("Transient Git retry ended without a result.")
 
 
-def parse_github_remote_identity(
-    remote_url: str,
-) -> tuple[str, str] | None:
+def parse_github_remote_identity(remote_url: str) -> tuple[str, str] | None:
     """
     Extract a GitHub organisation and repository from a remote URL.
 
@@ -372,11 +306,7 @@ def parse_github_remote_identity(
 
     escaped_hostname = re.escape(GITHUB_HOSTNAME)
 
-    scp_match = re.fullmatch(
-        rf"(?:[^@/\s]+@)?{escaped_hostname}:(?P<path>[^?#]+)",
-        normalized_url,
-        flags=re.IGNORECASE,
-    )
+    scp_match = re.fullmatch(rf"(?:[^@/\s]+@)?{escaped_hostname}:(?P<path>[^?#]+)", normalized_url, flags=re.IGNORECASE)
 
     if scp_match:
         repository_path = scp_match.group("path")
@@ -409,11 +339,7 @@ def parse_github_remote_identity(
     return organisation_name, repository_name
 
 
-def remote_matches_repository(
-    remote_url: str,
-    expected_organisation: str,
-    expected_repository: str,
-) -> bool:
+def remote_matches_repository(remote_url: str, expected_organisation: str, expected_repository: str) -> bool:
     """
     Check whether a remote URL represents the expected GitHub repository.
 
@@ -436,17 +362,10 @@ def remote_matches_repository(
 
     actual_organisation, actual_repository = identity
 
-    return (
-        actual_organisation.casefold() == expected_organisation.casefold()
-        and actual_repository.casefold() == expected_repository.casefold()
-    )
+    return actual_organisation.casefold() == expected_organisation.casefold() and actual_repository.casefold() == expected_repository.casefold()
 
 
-def inspect_repository(
-    repository_path: Path,
-    expected_organisation: str,
-    expected_repository: str,
-) -> RepositoryInspection:
+def inspect_repository(repository_path: Path, expected_organisation: str, expected_repository: str) -> RepositoryInspection:
     """
     Inspect a configured local repository destination without modifying it.
 
@@ -484,10 +403,7 @@ def inspect_repository(
         }
 
     try:
-        repository = Repo(
-            repository_path,
-            search_parent_directories=False,
-        )
+        repository = Repo(repository_path, search_parent_directories=False)
     except InvalidGitRepositoryError:
         return {
             "status": "invalid",
@@ -507,9 +423,7 @@ def inspect_repository(
     if repository.bare:
         return {
             "status": "bare",
-            "message": (
-                "Destination is a bare Git repository and has no working tree."
-            ),
+            "message": ("Destination is a bare Git repository and has no working tree."),
         }
 
     try:
@@ -543,42 +457,24 @@ def inspect_repository(
     if not origin_urls:
         return {
             "status": "no-origin",
-            "message": (
-                f"Repository {DEFAULT_REMOTE_NAME} remote does not contain a URL."
-            ),
+            "message": (f"Repository {DEFAULT_REMOTE_NAME} remote does not contain a URL."),
         }
 
-    matching_origin_found = any(
-        remote_matches_repository(
-            remote_url=remote_url,
-            expected_organisation=expected_organisation,
-            expected_repository=expected_repository,
-        )
-        for remote_url in origin_urls
-    )
+    matching_origin_found = any(remote_matches_repository(remote_url=remote_url, expected_organisation=expected_organisation, expected_repository=expected_repository) for remote_url in origin_urls)
 
     if not matching_origin_found:
         actual_urls = ", ".join(origin_urls)
 
         return {
             "status": "origin-mismatch",
-            "message": (
-                f"Origin points to '{actual_urls}', expected "
-                f"'{expected_organisation}/{expected_repository}'."
-            ),
+            "message": (f"Origin points to '{actual_urls}', expected '{expected_organisation}/{expected_repository}'."),
         }
 
     try:
-        if repository.is_dirty(
-            untracked_files=True,
-            submodules=True,
-        ):
+        if repository.is_dirty(untracked_files=True, submodules=True):
             return {
                 "status": "dirty",
-                "message": (
-                    "Repository contains staged, modified, untracked, "
-                    "or submodule changes."
-                ),
+                "message": ("Repository contains staged, modified, untracked, or submodule changes."),
             }
     except (GitCommandError, OSError) as exc:
         return {
@@ -605,10 +501,7 @@ def inspect_repository(
     if tracking_branch is None:
         return {
             "status": "no-upstream",
-            "message": (
-                f"Active branch '{active_branch.name}' does not have an "
-                "upstream branch."
-            ),
+            "message": (f"Active branch '{active_branch.name}' does not have an upstream branch."),
         }
 
     tracking_remote_name = tracking_branch.remote_name
@@ -616,11 +509,7 @@ def inspect_repository(
     if tracking_remote_name != DEFAULT_REMOTE_NAME:
         return {
             "status": "upstream-mismatch",
-            "message": (
-                f"Active branch '{active_branch.name}' tracks remote "
-                f"'{tracking_remote_name}', expected "
-                f"'{DEFAULT_REMOTE_NAME}'."
-            ),
+            "message": (f"Active branch '{active_branch.name}' tracks remote '{tracking_remote_name}', expected '{DEFAULT_REMOTE_NAME}'."),
         }
 
     return {
@@ -645,13 +534,7 @@ _INSPECTION_PROBLEM_TO_STATUS: dict[
 }
 
 
-def check_repository_status(
-    repository_path: Path,
-    expected_organisation: str,
-    expected_repository: str,
-    *,
-    offline: bool = False,
-) -> RepositoryStatusCheck:
+def check_repository_status(repository_path: Path, expected_organisation: str, expected_repository: str, *, offline: bool = False) -> RepositoryStatusCheck:
     """
     Classify a local repository's cleanliness and upstream synchronisation state.
 
@@ -668,11 +551,7 @@ def check_repository_status(
 
     """
 
-    inspection = inspect_repository(
-        repository_path=repository_path,
-        expected_organisation=expected_organisation,
-        expected_repository=expected_repository,
-    )
+    inspection = inspect_repository(repository_path=repository_path, expected_organisation=expected_organisation, expected_repository=expected_repository)
     status = inspection["status"]
 
     if status == "clone":
@@ -691,28 +570,20 @@ def check_repository_status(
             "behind": 0,
         }
 
-    repository = Repo(
-        repository_path,
-        search_parent_directories=False,
-    )
+    repository = Repo(repository_path, search_parent_directories=False)
 
     if not offline:
         try:
             origin = repository.remote(DEFAULT_REMOTE_NAME)
 
             def fetch() -> None:
-                origin.fetch(
-                    prune=True,
-                )
+                origin.fetch(prune=True)
 
             run_with_transient_retry(fetch)
         except GitCommandError as exc:
             return {
                 "status": "fetch-failed",
-                "message": (
-                    f"Could not fetch from '{DEFAULT_REMOTE_NAME}': "
-                    f"{format_git_error(exc)}"
-                ),
+                "message": (f"Could not fetch from '{DEFAULT_REMOTE_NAME}': {format_git_error(exc)}"),
                 "ahead": 0,
                 "behind": 0,
             }
@@ -729,9 +600,7 @@ def check_repository_status(
     if upstream is None:
         return {
             "status": "no-upstream",
-            "message": (
-                f"Active branch '{active.name}' does not have an upstream branch."
-            ),
+            "message": (f"Active branch '{active.name}' does not have an upstream branch."),
             "ahead": 0,
             "behind": 0,
         }
@@ -741,41 +610,18 @@ def check_repository_status(
     except ValueError:
         return {
             "status": "no-upstream",
-            "message": (
-                f"Upstream branch '{upstream.name}' does not exist in the "
-                "local remote-tracking refs."
-            ),
+            "message": (f"Upstream branch '{upstream.name}' does not exist in the local remote-tracking refs."),
             "ahead": 0,
             "behind": 0,
         }
 
-    ahead = len(
-        list(
-            repository.iter_commits(
-                f"{upstream_commit.hexsha}..HEAD",
-            ),
-        ),
-    )
-    behind = len(
-        list(
-            repository.iter_commits(
-                f"HEAD..{upstream_commit.hexsha}",
-            ),
-        ),
-    )
+    ahead = len(list(repository.iter_commits(f"{upstream_commit.hexsha}..HEAD")))
+    behind = len(list(repository.iter_commits(f"HEAD..{upstream_commit.hexsha}")))
 
-    if not _histories_share_ancestor(
-        repository,
-        "HEAD",
-        upstream.name,
-    ):
+    if not _histories_share_ancestor(repository, "HEAD", upstream.name):
         return {
             "status": "history-rewritten",
-            "message": (
-                f"Remote history has no shared ancestor with HEAD "
-                f"({ahead} local / {behind} remote commit(s) on "
-                f"'{upstream.name}')."
-            ),
+            "message": (f"Remote history has no shared ancestor with HEAD ({ahead} local / {behind} remote commit(s) on '{upstream.name}')."),
             "ahead": ahead,
             "behind": behind,
         }
@@ -783,10 +629,7 @@ def check_repository_status(
     if ahead and behind:
         return {
             "status": "diverged",
-            "message": (
-                f"{ahead} commit(s) ahead and {behind} commit(s) behind "
-                f"'{upstream.name}'."
-            ),
+            "message": (f"{ahead} commit(s) ahead and {behind} commit(s) behind '{upstream.name}'."),
             "ahead": ahead,
             "behind": behind,
         }
@@ -815,11 +658,7 @@ def check_repository_status(
     }
 
 
-def _histories_share_ancestor(
-    repository: Repo,
-    left: str,
-    right: str,
-) -> bool:
+def _histories_share_ancestor(repository: Repo, left: str, right: str) -> bool:
     """
     Return whether two revisions share a merge base.
 
@@ -841,13 +680,7 @@ def _histories_share_ancestor(
     return bool(merge_bases)
 
 
-def update_repository(
-    repository_path: Path,
-    expected_organisation: str,
-    expected_repository: str,
-    *,
-    recover_rewritten_history: bool = False,
-) -> RepositoryUpdateOutcome:
+def update_repository(repository_path: Path, expected_organisation: str, expected_repository: str, *, recover_rewritten_history: bool = False) -> RepositoryUpdateOutcome:
     """
     Fast-forward an existing repository from its upstream branch.
 
@@ -873,89 +706,45 @@ def update_repository(
 
     """
 
-    inspection = inspect_repository(
-        repository_path=repository_path,
-        expected_organisation=expected_organisation,
-        expected_repository=expected_repository,
-    )
+    inspection = inspect_repository(repository_path=repository_path, expected_organisation=expected_organisation, expected_repository=expected_repository)
 
     inspection_status = inspection["status"]
 
     if inspection_status == "clone":
-        raise RepositorySyncError(
-            (
-                "Repository destination disappeared before it could be "
-                f"updated: {repository_path}"
-            ),
-            result="inaccessible",
-        )
+        raise RepositorySyncError((f"Repository destination disappeared before it could be updated: {repository_path}"), result="inaccessible")
 
     if is_repository_problem_status(inspection_status):
-        raise RepositorySyncError(
-            inspection["message"],
-            result=inspection_status,
-        )
+        raise RepositorySyncError(inspection["message"], result=inspection_status)
 
     try:
-        repository = Repo(
-            repository_path,
-            search_parent_directories=False,
-        )
+        repository = Repo(repository_path, search_parent_directories=False)
 
         active_branch = repository.active_branch
         tracking_branch = active_branch.tracking_branch()
 
         if tracking_branch is None:
-            raise RepositorySyncError(
-                f"Active branch '{active_branch.name}' does not have "
-                "an upstream branch.",
-                result="no-upstream",
-            )
+            raise RepositorySyncError(f"Active branch '{active_branch.name}' does not have an upstream branch.", result="no-upstream")
 
         origin = repository.remote(DEFAULT_REMOTE_NAME)
 
         def fetch() -> None:
-            origin.fetch(
-                prune=True,
-            )
+            origin.fetch(prune=True)
 
         run_with_transient_retry(fetch)
 
         tracking_branch = active_branch.tracking_branch()
 
         if tracking_branch is None:
-            raise RepositorySyncError(
-                f"Active branch '{active_branch.name}' does not have "
-                "an upstream branch.",
-                result="no-upstream",
-            )
+            raise RepositorySyncError(f"Active branch '{active_branch.name}' does not have an upstream branch.", result="no-upstream")
 
-        if not _histories_share_ancestor(
-            repository,
-            "HEAD",
-            tracking_branch.name,
-        ):
+        if not _histories_share_ancestor(repository, "HEAD", tracking_branch.name):
             if not recover_rewritten_history:
                 raise RepositorySyncError(
-                    (
-                        "Remote history has no shared ancestor with "
-                        f"'{active_branch.name}'. Re-clone the repository "
-                        "or re-run with --recover-rewritten-history."
-                    ),
-                    result="history-rewritten",
+                    (f"Remote history has no shared ancestor with '{active_branch.name}'. Re-clone the repository or re-run with --recover-rewritten-history."), result="history-rewritten"
                 )
 
-            if repository.is_dirty(
-                untracked_files=True,
-                submodules=True,
-            ):
-                raise RepositorySyncError(
-                    (
-                        "Repository contains staged, modified, untracked, "
-                        "or submodule changes."
-                    ),
-                    result="dirty",
-                )
+            if repository.is_dirty(untracked_files=True, submodules=True):
+                raise RepositorySyncError(("Repository contains staged, modified, untracked, or submodule changes."), result="dirty")
 
             repository.git.reset("--hard", tracking_branch.name)
             return "reset-rewritten"
@@ -965,31 +754,16 @@ def update_repository(
     except RepositorySyncError:
         raise
     except InvalidGitRepositoryError as exc:
-        raise RepositorySyncError(
-            f"Destination is not a valid Git repository: {repository_path}",
-            result="invalid",
-        ) from exc
+        raise RepositorySyncError(f"Destination is not a valid Git repository: {repository_path}", result="invalid") from exc
     except NoSuchPathError as exc:
-        raise RepositorySyncError(
-            f"Repository directory does not exist: {repository_path}",
-            result="inaccessible",
-        ) from exc
+        raise RepositorySyncError(f"Repository directory does not exist: {repository_path}", result="inaccessible") from exc
     except GitCommandError as exc:
-        raise RepositorySyncError(
-            f"Git update failed for '{repository_path}': {format_git_error(exc)}",
-            result="failed",
-        ) from exc
+        raise RepositorySyncError(f"Git update failed for '{repository_path}': {format_git_error(exc)}", result="failed") from exc
     except OSError as exc:
-        raise RepositorySyncError(
-            f"Could not update repository '{repository_path}': {exc}",
-            result="inaccessible",
-        ) from exc
+        raise RepositorySyncError(f"Could not update repository '{repository_path}': {exc}", result="inaccessible") from exc
 
 
-def _configuration_repository_identity(
-    repository: Repo,
-    repository_path: Path,
-) -> tuple[str, str, CloneProtocol]:
+def _configuration_repository_identity(repository: Repo, repository_path: Path) -> tuple[str, str, CloneProtocol]:
     """
     Read the GitHub name and clone protocol from the configuration checkout.
 
@@ -1016,11 +790,7 @@ def _configuration_repository_identity(
     return (identity[0], identity[1], protocol)
 
 
-def configuration_repository_status(
-    repository_path: Path,
-    *,
-    offline: bool = False,
-) -> dict[str, str | int] | None:
+def configuration_repository_status(repository_path: Path, *, offline: bool = False) -> dict[str, str | int] | None:
     """
     Report when the configuration repository is behind its upstream.
 
@@ -1039,28 +809,14 @@ def configuration_repository_status(
     repository: Repo | None = None
 
     try:
-        repository = Repo(
-            repository_path,
-            search_parent_directories=False,
-        )
+        repository = Repo(repository_path, search_parent_directories=False)
     except (InvalidGitRepositoryError, NoSuchPathError):
         return None
 
     try:
-        organisation_name, repository_name, _protocol = (
-            _configuration_repository_identity(
-                repository,
-                repository_path,
-            )
-        )
+        organisation_name, repository_name, _protocol = _configuration_repository_identity(repository, repository_path)
 
-        def described(
-            status: str,
-            message: str,
-            *,
-            ahead: int = 0,
-            behind: int = 0,
-        ) -> dict[str, str | int]:
+        def described(status: str, message: str, *, ahead: int = 0, behind: int = 0) -> dict[str, str | int]:
             return {
                 "organisation": organisation_name,
                 "repository": repository_name,
@@ -1071,17 +827,8 @@ def configuration_repository_status(
                 "behind": behind,
             }
 
-        if repository.is_dirty(
-            untracked_files=True,
-            submodules=True,
-        ):
-            return described(
-                "dirty",
-                (
-                    "Repository contains staged, modified, untracked, "
-                    "or submodule changes."
-                ),
-            )
+        if repository.is_dirty(untracked_files=True, submodules=True):
+            return described("dirty", ("Repository contains staged, modified, untracked, or submodule changes."))
 
         if not offline:
             try:
@@ -1092,117 +839,49 @@ def configuration_repository_status(
 
                 run_with_transient_retry(fetch)
             except GitCommandError as exc:
-                return described(
-                    "fetch-failed",
-                    (
-                        f"Could not fetch from '{DEFAULT_REMOTE_NAME}': "
-                        f"{format_git_error(exc)}"
-                    ),
-                )
+                return described("fetch-failed", (f"Could not fetch from '{DEFAULT_REMOTE_NAME}': {format_git_error(exc)}"))
             except OSError as exc:
-                return described(
-                    "fetch-failed",
-                    f"Could not fetch from '{DEFAULT_REMOTE_NAME}': {exc}",
-                )
+                return described("fetch-failed", f"Could not fetch from '{DEFAULT_REMOTE_NAME}': {exc}")
 
         try:
             active_branch = repository.active_branch
         except TypeError:
-            return described(
-                "detached",
-                "Repository is not on a branch.",
-            )
+            return described("detached", "Repository is not on a branch.")
 
         tracking_branch = active_branch.tracking_branch()
 
         if tracking_branch is None:
-            return described(
-                "no-upstream",
-                (
-                    f"Active branch '{active_branch.name}' does not have "
-                    "an upstream branch."
-                ),
-            )
+            return described("no-upstream", (f"Active branch '{active_branch.name}' does not have an upstream branch."))
 
         try:
             upstream_commit = tracking_branch.commit
         except ValueError:
-            return described(
-                "no-upstream",
-                (
-                    f"Upstream branch '{tracking_branch.name}' does not exist "
-                    "in the local remote-tracking refs."
-                ),
-            )
+            return described("no-upstream", (f"Upstream branch '{tracking_branch.name}' does not exist in the local remote-tracking refs."))
 
-        behind = len(
-            list(
-                repository.iter_commits(
-                    f"HEAD..{upstream_commit.hexsha}",
-                ),
-            ),
-        )
-        ahead = len(
-            list(
-                repository.iter_commits(
-                    f"{upstream_commit.hexsha}..HEAD",
-                ),
-            ),
-        )
+        behind = len(list(repository.iter_commits(f"HEAD..{upstream_commit.hexsha}")))
+        ahead = len(list(repository.iter_commits(f"{upstream_commit.hexsha}..HEAD")))
 
-        if not _histories_share_ancestor(
-            repository,
-            "HEAD",
-            tracking_branch.name,
-        ):
+        if not _histories_share_ancestor(repository, "HEAD", tracking_branch.name):
             return described(
-                "history-rewritten",
-                (
-                    "Remote history has no shared ancestor with HEAD "
-                    f"({ahead} local / {behind} remote commit(s) on "
-                    f"'{tracking_branch.name}')."
-                ),
-                ahead=ahead,
-                behind=behind,
+                "history-rewritten", (f"Remote history has no shared ancestor with HEAD ({ahead} local / {behind} remote commit(s) on '{tracking_branch.name}')."), ahead=ahead, behind=behind
             )
 
         if ahead and behind:
-            return described(
-                "diverged",
-                (
-                    f"{ahead} commit(s) ahead and {behind} commit(s) behind "
-                    f"'{tracking_branch.name}'."
-                ),
-                ahead=ahead,
-                behind=behind,
-            )
+            return described("diverged", (f"{ahead} commit(s) ahead and {behind} commit(s) behind '{tracking_branch.name}'."), ahead=ahead, behind=behind)
 
         if ahead:
-            return described(
-                "ahead",
-                f"{ahead} commit(s) ahead of '{tracking_branch.name}'.",
-                ahead=ahead,
-            )
+            return described("ahead", f"{ahead} commit(s) ahead of '{tracking_branch.name}'.", ahead=ahead)
 
         if behind:
-            return described(
-                "behind",
-                f"{behind} commit(s) behind '{tracking_branch.name}'.",
-                behind=behind,
-            )
+            return described("behind", f"{behind} commit(s) behind '{tracking_branch.name}'.", behind=behind)
 
-        return described(
-            "clean",
-            f"Repository matches '{tracking_branch.name}' with a clean working tree.",
-        )
+        return described("clean", f"Repository matches '{tracking_branch.name}' with a clean working tree.")
     finally:
         if repository is not None:
             repository.close()
 
 
-def fast_forward_configuration_repository(
-    repository_path: Path,
-) -> dict[str, str] | None:
+def fast_forward_configuration_repository(repository_path: Path) -> dict[str, str] | None:
     """
     Fast-forward the Git repository that holds the configuration file.
 
@@ -1223,20 +902,12 @@ def fast_forward_configuration_repository(
     repository: Repo | None = None
 
     try:
-        repository = Repo(
-            repository_path,
-            search_parent_directories=False,
-        )
+        repository = Repo(repository_path, search_parent_directories=False)
     except (InvalidGitRepositoryError, NoSuchPathError):
         return None
 
     try:
-        organisation_name, repository_name, clone_protocol = (
-            _configuration_repository_identity(
-                repository,
-                repository_path,
-            )
-        )
+        organisation_name, repository_name, clone_protocol = _configuration_repository_identity(repository, repository_path)
 
         def described(result: str, message: str) -> dict[str, str]:
             return {
@@ -1248,34 +919,16 @@ def fast_forward_configuration_repository(
                 "message": message,
             }
 
-        if repository.is_dirty(
-            untracked_files=True,
-            submodules=True,
-        ):
-            return described(
-                "dirty",
-                (
-                    "Repository contains staged, modified, untracked, "
-                    "or submodule changes."
-                ),
-            )
+        if repository.is_dirty(untracked_files=True, submodules=True):
+            return described("dirty", ("Repository contains staged, modified, untracked, or submodule changes."))
 
         try:
             active_branch = repository.active_branch
         except TypeError:
-            return described(
-                "detached",
-                "Repository is not on a branch.",
-            )
+            return described("detached", "Repository is not on a branch.")
 
         if active_branch.tracking_branch() is None:
-            return described(
-                "no-upstream",
-                (
-                    f"Active branch '{active_branch.name}' does not have "
-                    "an upstream branch."
-                ),
-            )
+            return described("no-upstream", (f"Active branch '{active_branch.name}' does not have an upstream branch."))
 
         origin = repository.remote(DEFAULT_REMOTE_NAME)
 
@@ -1287,53 +940,26 @@ def fast_forward_configuration_repository(
         tracking_branch = active_branch.tracking_branch()
 
         if tracking_branch is None:
-            return described(
-                "no-upstream",
-                (
-                    f"Active branch '{active_branch.name}' does not have "
-                    "an upstream branch."
-                ),
-            )
+            return described("no-upstream", (f"Active branch '{active_branch.name}' does not have an upstream branch."))
 
         if repository.head.commit.hexsha == tracking_branch.commit.hexsha:
-            return described(
-                "success",
-                "Fetched and fast-forwarded from the upstream branch.",
-            )
+            return described("success", "Fetched and fast-forwarded from the upstream branch.")
 
-        if not _histories_share_ancestor(
-            repository,
-            "HEAD",
-            tracking_branch.name,
-        ):
-            return described(
-                "history-rewritten",
-                (f"Remote history has no shared ancestor with '{active_branch.name}'."),
-            )
+        if not _histories_share_ancestor(repository, "HEAD", tracking_branch.name):
+            return described("history-rewritten", (f"Remote history has no shared ancestor with '{active_branch.name}'."))
 
         repository.git.merge("--ff-only", tracking_branch.name)
-        return described(
-            "success",
-            "Fetched and fast-forwarded from the upstream branch.",
-        )
+        return described("success", "Fetched and fast-forwarded from the upstream branch.")
     except GitCommandError as exc:
-        return described(
-            "failed",
-            f"Git update failed: {format_git_error(exc)}",
-        )
+        return described("failed", f"Git update failed: {format_git_error(exc)}")
     except OSError as exc:
-        return described(
-            "failed",
-            f"Could not update repository: {exc}",
-        )
+        return described("failed", f"Could not update repository: {exc}")
     finally:
         if repository is not None:
             repository.close()
 
 
-def remove_incomplete_clone(
-    repository_path: Path,
-) -> str | None:
+def remove_incomplete_clone(repository_path: Path) -> str | None:
     """
     Remove a destination created by a failed clone attempt.
 
@@ -1360,10 +986,7 @@ def remove_incomplete_clone(
     return None
 
 
-def clone_repository(
-    clone_url: str,
-    repository_path: Path,
-) -> None:
+def clone_repository(clone_url: str, repository_path: Path) -> None:
     """
     Clone a repository into its configured destination.
 
@@ -1381,23 +1004,14 @@ def clone_repository(
 
     parent_directory = repository_path.parent
 
-    ensure_directory(
-        parent_directory,
-        "Repository parent directory",
-    )
+    ensure_directory(parent_directory, "Repository parent directory")
 
     if repository_path.exists() or repository_path.is_symlink():
-        raise RepositorySyncError(
-            f"Repository destination already exists: {repository_path}",
-            result="invalid",
-        )
+        raise RepositorySyncError(f"Repository destination already exists: {repository_path}", result="invalid")
 
     def clone() -> None:
         try:
-            Repo.clone_from(
-                url=clone_url,
-                to_path=repository_path,
-            )
+            Repo.clone_from(url=clone_url, to_path=repository_path)
         except GitCommandError:
             remove_incomplete_clone(repository_path)
             raise
@@ -1409,24 +1023,14 @@ def clone_repository(
         message = format_git_error(exc)
 
         if cleanup_error is not None:
-            message += (
-                f" The incomplete destination could not be removed: {cleanup_error}"
-            )
+            message += f" The incomplete destination could not be removed: {cleanup_error}"
 
-        raise RepositorySyncError(
-            f"Git clone failed for '{clone_url}': {message}",
-            result="failed",
-        ) from exc
+        raise RepositorySyncError(f"Git clone failed for '{clone_url}': {message}", result="failed") from exc
     except OSError as exc:
         cleanup_error = remove_incomplete_clone(repository_path)
         message = str(exc)
 
         if cleanup_error is not None:
-            message += (
-                f" The incomplete destination could not be removed: {cleanup_error}"
-            )
+            message += f" The incomplete destination could not be removed: {cleanup_error}"
 
-        raise RepositorySyncError(
-            f"Could not clone '{clone_url}' into '{repository_path}': {message}",
-            result="failed",
-        ) from exc
+        raise RepositorySyncError(f"Could not clone '{clone_url}' into '{repository_path}': {message}", result="failed") from exc

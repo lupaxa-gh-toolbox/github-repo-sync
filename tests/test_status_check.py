@@ -53,10 +53,7 @@ def _seed_clone(tmp_path: Path, org: str, repo_name: str) -> Path:
 
     origin_url = f"https://github.com/{org}/{repo_name}.git"
     origin = repository.create_remote("origin", origin_url)
-    repository.git.update_ref(
-        "refs/remotes/origin/main",
-        repository.head.commit.hexsha,
-    )
+    repository.git.update_ref("refs/remotes/origin/main", repository.head.commit.hexsha)
     repository.heads.main.set_tracking_branch(origin.refs.main)
     repository.close()
 
@@ -64,12 +61,7 @@ def _seed_clone(tmp_path: Path, org: str, repo_name: str) -> Path:
 
 
 def test_missing_path_is_missing(tmp_path: Path) -> None:
-    result = check_repository_status(
-        tmp_path / "absent",
-        "org",
-        "repo",
-        offline=True,
-    )
+    result = check_repository_status(tmp_path / "absent", "org", "repo", offline=True)
     assert result["status"] == "missing"
     assert result["ahead"] == 0
     assert result["behind"] == 0
@@ -127,10 +119,7 @@ def test_clean_when_equal_offline(tmp_path: Path) -> None:
     assert result["status"] == "clean"
 
 
-def test_offline_does_not_fetch(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_offline_does_not_fetch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     work = _seed_clone(tmp_path, "org", "repo")
 
     fetch_mock = MagicMock(side_effect=AssertionError("fetch must not be called"))
@@ -157,17 +146,11 @@ def test_missing_remote_tracking_ref_is_no_upstream(tmp_path: Path) -> None:
     assert result["behind"] == 0
 
 
-def test_fetch_failure_uses_concise_git_error(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_fetch_failure_uses_concise_git_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     work = _seed_clone(tmp_path, "org", "repo")
     error = GitCommandError("fetch", 128, stderr="fatal: network down")
     monkeypatch.setattr("git.remote.Remote.fetch", MagicMock(side_effect=error))
-    monkeypatch.setattr(
-        "lupaxa.github_repo_sync.git_operations.time.sleep",
-        lambda _seconds: None,
-    )
+    monkeypatch.setattr("lupaxa.github_repo_sync.git_operations.time.sleep", lambda _seconds: None)
 
     result = check_repository_status(work, "org", "repo")
 
@@ -175,10 +158,7 @@ def test_fetch_failure_uses_concise_git_error(
     assert result["message"] == "Could not fetch from 'origin': fatal: network down"
 
 
-def test_collect_repository_statuses_aggregates_configured_repositories(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_collect_repository_statuses_aggregates_configured_repositories(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     from lupaxa.github_repo_sync.commands import load_and_validate_configuration
     from lupaxa.github_repo_sync.status import collect_repository_statuses
 
@@ -199,10 +179,7 @@ def test_collect_repository_statuses_aggregates_configured_repositories(
             },
         ]
     )
-    monkeypatch.setattr(
-        "lupaxa.github_repo_sync.status.check_repository_status",
-        lambda *args, **kwargs: next(checks),
-    )
+    monkeypatch.setattr("lupaxa.github_repo_sync.status.check_repository_status", lambda *args, **kwargs: next(checks))
 
     results = collect_repository_statuses(configuration, offline=True)
 
@@ -214,10 +191,7 @@ def test_collect_repository_statuses_aggregates_configured_repositories(
     assert results[0]["path"] == str(tmp_path / "clones" / "org" / "clean-repo")
 
 
-def test_collect_repository_statuses_contains_repository_exceptions(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_collect_repository_statuses_contains_repository_exceptions(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     from lupaxa.github_repo_sync.commands import load_and_validate_configuration
     from lupaxa.github_repo_sync.status import collect_repository_statuses
 
@@ -240,10 +214,7 @@ def test_collect_repository_statuses_contains_repository_exceptions(
             raise result
         return result
 
-    monkeypatch.setattr(
-        "lupaxa.github_repo_sync.status.check_repository_status",
-        check_or_raise,
-    )
+    monkeypatch.setattr("lupaxa.github_repo_sync.status.check_repository_status", check_or_raise)
 
     results = collect_repository_statuses(configuration, offline=True)
 
@@ -251,10 +222,7 @@ def test_collect_repository_statuses_contains_repository_exceptions(
     assert "broken clone" in results[0]["message"]
 
 
-def test_run_status_all_clean_exits_zero(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_run_status_all_clean_exits_zero(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     from lupaxa.github_repo_sync.commands import run_status
 
     monkeypatch.setattr(
@@ -267,23 +235,10 @@ def test_run_status_all_clean_exits_zero(
         },
     )
 
-    assert (
-        run_status(
-            config_path=_write_config(tmp_path),
-            offline=True,
-            show_header=False,
-            show_progress=False,
-            show_repository_output=False,
-            show_summary_table=False,
-        )
-        == 0
-    )
+    assert run_status(config_path=_write_config(tmp_path), offline=True, show_header=False, show_progress=False, show_repository_output=False, show_summary_table=False) == 0
 
 
-def test_run_status_not_clean_exits_one(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_run_status_not_clean_exits_one(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     from lupaxa.github_repo_sync.commands import run_status
 
     monkeypatch.setattr(
@@ -296,23 +251,10 @@ def test_run_status_not_clean_exits_one(
         },
     )
 
-    assert (
-        run_status(
-            config_path=_write_config(tmp_path),
-            offline=True,
-            show_header=False,
-            show_progress=False,
-            show_repository_output=False,
-            show_summary_table=False,
-        )
-        == 1
-    )
+    assert run_status(config_path=_write_config(tmp_path), offline=True, show_header=False, show_progress=False, show_repository_output=False, show_summary_table=False) == 1
 
 
-def test_run_status_renders_output_and_tables_for_mixed_results(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_run_status_renders_output_and_tables_for_mixed_results(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     from lupaxa.github_repo_sync.commands import run_status
 
     monkeypatch.setattr(
@@ -325,23 +267,12 @@ def test_run_status_renders_output_and_tables_for_mixed_results(
         },
     )
 
-    code = run_status(
-        config_path=_write_config(tmp_path),
-        offline=True,
-        show_header=False,
-        show_progress=False,
-        show_repository_output=True,
-        show_results_table=True,
-        show_summary_table=True,
-    )
+    code = run_status(config_path=_write_config(tmp_path), offline=True, show_header=False, show_progress=False, show_repository_output=True, show_results_table=True, show_summary_table=True)
 
     assert code == 1
 
 
-def test_ignore_clean_does_not_change_exit_code(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_ignore_clean_does_not_change_exit_code(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     from lupaxa.github_repo_sync.commands import run_status
 
     monkeypatch.setattr(

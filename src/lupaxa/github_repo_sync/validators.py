@@ -15,10 +15,7 @@ from .exceptions import ConfigurationError
 from .models import CloneProtocol
 
 
-def require_object(
-    value: Any,
-    location: str,
-) -> dict[str, Any]:
+def require_object(value: Any, location: str) -> dict[str, Any]:
     """
     Require a configuration value to be an object.
 
@@ -40,10 +37,7 @@ def require_object(
     return value
 
 
-def require_list(
-    value: Any,
-    location: str,
-) -> list[Any]:
+def require_list(value: Any, location: str) -> list[Any]:
     """
     Require a configuration value to be a list.
 
@@ -65,10 +59,7 @@ def require_list(
     return value
 
 
-def require_non_empty_string(
-    value: Any,
-    location: str,
-) -> str:
+def require_non_empty_string(value: Any, location: str) -> str:
     """
     Require a configuration value to be a non-empty string.
 
@@ -97,11 +88,7 @@ def require_non_empty_string(
     return normalized_value
 
 
-def reject_unknown_keys(
-    mapping: dict[str, Any],
-    allowed_keys: set[str],
-    location: str,
-) -> None:
+def reject_unknown_keys(mapping: dict[str, Any], allowed_keys: set[str], location: str) -> None:
     """
     Reject unrecognised configuration keys.
 
@@ -124,15 +111,10 @@ def reject_unknown_keys(
 
     key_word = "key" if len(unknown_keys) == 1 else "keys"
 
-    raise ConfigurationError(
-        f"{location} contains unknown {key_word}: {formatted_keys}."
-    )
+    raise ConfigurationError(f"{location} contains unknown {key_word}: {formatted_keys}.")
 
 
-def validate_local_directory_name(
-    value: str,
-    location: str,
-) -> None:
+def validate_local_directory_name(value: str, location: str) -> None:
     """
     Validate one local directory name.
 
@@ -155,10 +137,7 @@ def validate_local_directory_name(
         raise ConfigurationError(f"{location} must not contain a null character.")
 
 
-def validate_github_name(
-    value: Any,
-    location: str,
-) -> str:
+def validate_github_name(value: Any, location: str) -> str:
     """
     Validate a GitHub organisation or repository name.
 
@@ -175,18 +154,13 @@ def validate_github_name(
 
     """
 
-    name = require_non_empty_string(
-        value,
-        location,
-    )
+    name = require_non_empty_string(value, location)
 
     if name in {".", ".."}:
         raise ConfigurationError(f"{location} must not be '.' or '..'.")
 
     if "/" in name or "\\" in name:
-        raise ConfigurationError(
-            f"{location} must contain only the GitHub name, not a path."
-        )
+        raise ConfigurationError(f"{location} must contain only the GitHub name, not a path.")
 
     if "\x00" in name:
         raise ConfigurationError(f"{location} must not contain a null character.")
@@ -194,10 +168,7 @@ def validate_github_name(
     return name
 
 
-def validate_optional_alias(
-    value: Any,
-    location: str,
-) -> str | None:
+def validate_optional_alias(value: Any, location: str) -> str | None:
     """
     Validate an optional local directory alias.
 
@@ -216,23 +187,14 @@ def validate_optional_alias(
     if value is None:
         return None
 
-    alias = require_non_empty_string(
-        value,
-        location,
-    )
+    alias = require_non_empty_string(value, location)
 
-    validate_local_directory_name(
-        alias,
-        location,
-    )
+    validate_local_directory_name(alias, location)
 
     return alias
 
 
-def validate_optional_organisation_alias(
-    value: Any,
-    location: str,
-) -> str | None:
+def validate_optional_organisation_alias(value: Any, location: str) -> str | None:
     """
     Validate an optional local organisation directory alias.
 
@@ -256,23 +218,16 @@ def validate_optional_organisation_alias(
     if value is None:
         return None
 
-    alias = require_non_empty_string(
-        value,
-        location,
-    )
+    alias = require_non_empty_string(value, location)
 
     if "\x00" in alias:
         raise ConfigurationError(f"{location} must not contain a null character.")
 
     if "\\" in alias:
-        raise ConfigurationError(
-            f"{location} must use '/' as the path separator, not '\\\\'."
-        )
+        raise ConfigurationError(f"{location} must use '/' as the path separator, not '\\\\'.")
 
     if alias.startswith("/") or alias.endswith("/"):
-        raise ConfigurationError(
-            f"{location} must be a relative path without a leading or trailing '/'."
-        )
+        raise ConfigurationError(f"{location} must be a relative path without a leading or trailing '/'.")
 
     if alias == ".":
         return alias
@@ -283,18 +238,12 @@ def validate_optional_organisation_alias(
         raise ConfigurationError(f"{location} must not contain empty path segments.")
 
     for segment in segments:
-        validate_local_directory_name(
-            segment,
-            location,
-        )
+        validate_local_directory_name(segment, location)
 
     return alias
 
 
-def validate_clone_protocol(
-    value: Any,
-    location: str,
-) -> CloneProtocol:
+def validate_clone_protocol(value: Any, location: str) -> CloneProtocol:
     """
     Validate a repository clone protocol.
 
@@ -310,10 +259,7 @@ def validate_clone_protocol(
 
     """
 
-    protocol = require_non_empty_string(
-        value,
-        location,
-    ).lower()
+    protocol = require_non_empty_string(value, location).lower()
 
     if protocol not in SUPPORTED_CLONE_PROTOCOLS:
         supported_protocols = ", ".join(sorted(SUPPORTED_CLONE_PROTOCOLS))

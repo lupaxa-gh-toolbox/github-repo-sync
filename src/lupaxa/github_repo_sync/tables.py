@@ -15,13 +15,7 @@ from rich.table import Table
 from rich.text import Text
 
 from . import display
-from .models import (
-    OrganisationConfiguration,
-    RepositoryAction,
-    RepositoryResult,
-    RepositoryResultStatus,
-    RepositoryStatusCheckStatus,
-)
+from .models import OrganisationConfiguration, RepositoryAction, RepositoryResult, RepositoryResultStatus, RepositoryStatusCheckStatus
 from .status import RepositoryStatusResult
 from .styles import (
     REPOSITORY_ACTION_LABELS,
@@ -45,13 +39,7 @@ from .styles import (
 from .utils import abbreviate_home_path
 
 
-def create_table(
-    *,
-    title: str | None = None,
-    show_header: bool = True,
-    show_lines: bool = False,
-    expand: bool = True,
-) -> Table:
+def create_table(*, title: str | None = None, show_header: bool = True, show_lines: bool = False, expand: bool = True) -> Table:
     """
     Create a consistently configured Rich table.
 
@@ -70,21 +58,10 @@ def create_table(
 
     """
 
-    return Table(
-        title=title,
-        title_style=STYLE_DETAIL_LABEL,
-        header_style=STYLE_TABLE_HEADER,
-        show_header=show_header,
-        show_lines=show_lines,
-        expand=expand,
-        border_style=STYLE_MUTED,
-        row_styles=None,
-    )
+    return Table(title=title, title_style=STYLE_DETAIL_LABEL, header_style=STYLE_TABLE_HEADER, show_header=show_header, show_lines=show_lines, expand=expand, border_style=STYLE_MUTED, row_styles=None)
 
 
-def format_repository_action(
-    action: RepositoryAction,
-) -> Text:
+def format_repository_action(action: RepositoryAction) -> Text:
     """
     Format a repository action for table output.
 
@@ -97,15 +74,10 @@ def format_repository_action(
 
     """
 
-    return Text(
-        REPOSITORY_ACTION_LABELS[action],
-        style=REPOSITORY_ACTION_STYLES[action],
-    )
+    return Text(REPOSITORY_ACTION_LABELS[action], style=REPOSITORY_ACTION_STYLES[action])
 
 
-def format_repository_result_status(
-    status: RepositoryResultStatus,
-) -> Text:
+def format_repository_result_status(status: RepositoryResultStatus) -> Text:
     """
     Format a repository result status for table output.
 
@@ -118,26 +90,16 @@ def format_repository_result_status(
 
     """
 
-    return Text(
-        REPOSITORY_RESULT_LABELS[status],
-        style=REPOSITORY_RESULT_STYLES[status],
-    )
+    return Text(REPOSITORY_RESULT_LABELS[status], style=REPOSITORY_RESULT_STYLES[status])
 
 
-def format_repository_status_check(
-    status: RepositoryStatusCheckStatus,
-) -> Text:
+def format_repository_status_check(status: RepositoryStatusCheckStatus) -> Text:
     """Format a repository status check for table output."""
 
-    return Text(
-        REPOSITORY_STATUS_CHECK_LABELS[status],
-        style=REPOSITORY_STATUS_CHECK_STYLES[status],
-    )
+    return Text(REPOSITORY_STATUS_CHECK_LABELS[status], style=REPOSITORY_STATUS_CHECK_STYLES[status])
 
 
-def format_repository_path(
-    path: Path | str,
-) -> Text:
+def format_repository_path(path: Path | str) -> Text:
     """
     Format a repository path for table output.
 
@@ -150,16 +112,10 @@ def format_repository_path(
 
     """
 
-    return Text(
-        abbreviate_home_path(Path(path)),
-        style=STYLE_PATH,
-        overflow="fold",
-    )
+    return Text(abbreviate_home_path(Path(path)), style=STYLE_PATH, overflow="fold")
 
 
-def create_configuration_table(
-    organisations: Sequence[OrganisationConfiguration],
-) -> Table:
+def create_configuration_table(organisations: Sequence[OrganisationConfiguration]) -> Table:
     """
     Create a table showing the validated repository configuration.
 
@@ -172,31 +128,12 @@ def create_configuration_table(
 
     """
 
-    table = create_table(
-        show_lines=False,
-    )
+    table = create_table(show_lines=False)
 
-    table.add_column(
-        "Organisation",
-        style=STYLE_REPOSITORY,
-        no_wrap=True,
-    )
-    table.add_column(
-        "Repository",
-        style=STYLE_REPOSITORY,
-        no_wrap=True,
-    )
-    table.add_column(
-        "Protocol",
-        justify="center",
-        no_wrap=True,
-    )
-    table.add_column(
-        "Destination",
-        style=STYLE_PATH,
-        overflow="fold",
-        ratio=2,
-    )
+    table.add_column("Organisation", style=STYLE_REPOSITORY, no_wrap=True)
+    table.add_column("Repository", style=STYLE_REPOSITORY, no_wrap=True)
+    table.add_column("Protocol", justify="center", no_wrap=True)
+    table.add_column("Destination", style=STYLE_PATH, overflow="fold", ratio=2)
 
     for organisation in organisations:
         organisation_name = organisation["name"]
@@ -205,25 +142,14 @@ def create_configuration_table(
         for repository in organisation["repositories"]:
             repository_destination = repository["destination_name"]
 
-            destination_path = (
-                Path(repository["clone_path"])
-                / organisation_destination
-                / repository_destination
-            )
+            destination_path = Path(repository["clone_path"]) / organisation_destination / repository_destination
 
-            table.add_row(
-                organisation_name,
-                repository["name"],
-                repository["clone_protocol"].upper(),
-                format_repository_path(destination_path),
-            )
+            table.add_row(organisation_name, repository["name"], repository["clone_protocol"].upper(), format_repository_path(destination_path))
 
     return table
 
 
-def print_configuration_table(
-    organisations: Sequence[OrganisationConfiguration],
-) -> None:
+def print_configuration_table(organisations: Sequence[OrganisationConfiguration]) -> None:
     """
     Print the validated repository configuration table.
 
@@ -233,19 +159,10 @@ def print_configuration_table(
 
     """
 
-    display.console.print(
-        create_configuration_table(
-            organisations=organisations,
-        )
-    )
+    display.console.print(create_configuration_table(organisations=organisations))
 
 
-def create_repository_results_table(
-    results: Iterable[RepositoryResult],
-    *,
-    include_paths: bool = True,
-    include_messages: bool = True,
-) -> Table:
+def create_repository_results_table(results: Iterable[RepositoryResult], *, include_paths: bool = True, include_messages: bool = True) -> Table:
     """
     Create a detailed table of repository synchronisation results.
 
@@ -262,41 +179,17 @@ def create_repository_results_table(
 
     """
 
-    table = create_table(
-        show_lines=True,
-    )
+    table = create_table(show_lines=True)
 
-    table.add_column(
-        "Repository",
-        style=STYLE_REPOSITORY,
-        no_wrap=True,
-    )
-    table.add_column(
-        "Action",
-        justify="center",
-        no_wrap=True,
-    )
-    table.add_column(
-        "Result",
-        justify="center",
-        no_wrap=True,
-    )
+    table.add_column("Repository", style=STYLE_REPOSITORY, no_wrap=True)
+    table.add_column("Action", justify="center", no_wrap=True)
+    table.add_column("Result", justify="center", no_wrap=True)
 
     if include_paths:
-        table.add_column(
-            "Destination",
-            style=STYLE_PATH,
-            overflow="fold",
-            ratio=2,
-        )
+        table.add_column("Destination", style=STYLE_PATH, overflow="fold", ratio=2)
 
     if include_messages:
-        table.add_column(
-            "Details",
-            style=STYLE_MUTED,
-            overflow="fold",
-            ratio=2,
-        )
+        table.add_column("Details", style=STYLE_MUTED, overflow="fold", ratio=2)
 
     for result in results:
         repository_name = f"{result['organisation']}/{result['repository']}"
@@ -318,12 +211,7 @@ def create_repository_results_table(
     return table
 
 
-def print_repository_results_table(
-    results: Sequence[RepositoryResult],
-    *,
-    include_paths: bool = True,
-    include_messages: bool = True,
-) -> None:
+def print_repository_results_table(results: Sequence[RepositoryResult], *, include_paths: bool = True, include_messages: bool = True) -> None:
     """
     Print a detailed repository results table.
 
@@ -340,31 +228,18 @@ def print_repository_results_table(
     """
 
     if results:
-        display.console.print(
-            create_repository_results_table(
-                results,
-                include_paths=include_paths,
-                include_messages=include_messages,
-            )
-        )
+        display.console.print(create_repository_results_table(results, include_paths=include_paths, include_messages=include_messages))
         return
 
-    table = create_table(
-        show_header=False,
-    )
+    table = create_table(show_header=False)
 
-    table.add_column(
-        "Message",
-        style=STYLE_MUTED,
-    )
+    table.add_column("Message", style=STYLE_MUTED)
     table.add_row("No repository results were recorded.")
 
     display.console.print(table)
 
 
-def create_failure_table(
-    results: Iterable[RepositoryResult],
-) -> Table:
+def create_failure_table(results: Iterable[RepositoryResult]) -> Table:
     """
     Create a table containing only failed repository results.
 
@@ -377,32 +252,12 @@ def create_failure_table(
 
     """
 
-    table = create_table(
-        show_lines=True,
-    )
+    table = create_table(show_lines=True)
 
-    table.add_column(
-        "Repository",
-        style=STYLE_REPOSITORY,
-        no_wrap=True,
-    )
-    table.add_column(
-        "Failure",
-        justify="center",
-        no_wrap=True,
-    )
-    table.add_column(
-        "Destination",
-        style=STYLE_PATH,
-        overflow="fold",
-        ratio=2,
-    )
-    table.add_column(
-        "Details",
-        style=STYLE_ERROR,
-        overflow="fold",
-        ratio=2,
-    )
+    table.add_column("Repository", style=STYLE_REPOSITORY, no_wrap=True)
+    table.add_column("Failure", justify="center", no_wrap=True)
+    table.add_column("Destination", style=STYLE_PATH, overflow="fold", ratio=2)
+    table.add_column("Details", style=STYLE_ERROR, overflow="fold", ratio=2)
 
     for result in results:
         if result["result"] != "failed":
@@ -418,9 +273,7 @@ def create_failure_table(
     return table
 
 
-def print_failure_table(
-    results: Sequence[RepositoryResult],
-) -> None:
+def print_failure_table(results: Sequence[RepositoryResult]) -> None:
     """
     Print failed repository results when any failures are present.
 
@@ -438,9 +291,7 @@ def print_failure_table(
     display.console.print(create_failure_table(failed_results))
 
 
-def count_repository_actions(
-    results: Iterable[RepositoryResult],
-) -> Counter[RepositoryAction]:
+def count_repository_actions(results: Iterable[RepositoryResult]) -> Counter[RepositoryAction]:
     """
     Count repository results by completed action.
 
@@ -461,9 +312,7 @@ def count_repository_actions(
     return counts
 
 
-def count_repository_result_statuses(
-    results: Iterable[RepositoryResult],
-) -> Counter[RepositoryResultStatus]:
+def count_repository_result_statuses(results: Iterable[RepositoryResult]) -> Counter[RepositoryResultStatus]:
     """
     Count repository results by outcome status.
 
@@ -484,9 +333,7 @@ def count_repository_result_statuses(
     return counts
 
 
-def create_summary_table(
-    results: Sequence[RepositoryResult],
-) -> Table:
+def create_summary_table(results: Sequence[RepositoryResult]) -> Table:
     """
     Create the final synchronisation summary table.
 
@@ -499,89 +346,27 @@ def create_summary_table(
 
     """
 
-    cloned = sum(
-        result["action"] == "cloned" and result["result"] == "success"
-        for result in results
-    )
-    updated = sum(
-        result["action"] == "updated" and result["result"] == "success"
-        for result in results
-    )
-    skipped = sum(
-        result["action"] == "skipped" and result["result"] != "failed"
-        for result in results
-    )
+    cloned = sum(result["action"] == "cloned" and result["result"] == "success" for result in results)
+    updated = sum(result["action"] == "updated" and result["result"] == "success" for result in results)
+    skipped = sum(result["action"] == "skipped" and result["result"] != "failed" for result in results)
     failed = sum(result["result"] == "failed" for result in results)
 
-    summary_rows = (
-        (
-            "Cloned",
-            cloned,
-            STYLE_SUMMARY_CLONED,
-        ),
-        (
-            "Updated",
-            updated,
-            STYLE_SUMMARY_UPDATED,
-        ),
-        (
-            "Skipped",
-            skipped,
-            STYLE_SUMMARY_SKIPPED,
-        ),
-        (
-            "Failed",
-            failed,
-            STYLE_SUMMARY_FAILED,
-        ),
-    )
+    summary_rows = (("Cloned", cloned, STYLE_SUMMARY_CLONED), ("Updated", updated, STYLE_SUMMARY_UPDATED), ("Skipped", skipped, STYLE_SUMMARY_SKIPPED), ("Failed", failed, STYLE_SUMMARY_FAILED))
 
-    table = create_table(
-        show_header=False,
-        show_lines=False,
-        expand=False,
-    )
+    table = create_table(show_header=False, show_lines=False, expand=False)
 
-    table.add_column(
-        "Status",
-        style=STYLE_DETAIL_LABEL,
-        no_wrap=True,
-    )
-    table.add_column(
-        "Count",
-        justify="right",
-        no_wrap=True,
-    )
+    table.add_column("Status", style=STYLE_DETAIL_LABEL, no_wrap=True)
+    table.add_column("Count", justify="right", no_wrap=True)
 
-    table.add_row(
-        Text(
-            "Total",
-            style=STYLE_DETAIL_LABEL,
-        ),
-        Text(
-            str(len(results)),
-            style=STYLE_REPOSITORY,
-        ),
-    )
+    table.add_row(Text("Total", style=STYLE_DETAIL_LABEL), Text(str(len(results)), style=STYLE_REPOSITORY))
 
     for label, count, style in summary_rows:
-        table.add_row(
-            Text(
-                label,
-                style=STYLE_DETAIL_LABEL,
-            ),
-            Text(
-                str(count),
-                style=style,
-            ),
-        )
+        table.add_row(Text(label, style=STYLE_DETAIL_LABEL), Text(str(count), style=style))
 
     return table
 
 
-def print_summary_table(
-    results: Sequence[RepositoryResult],
-) -> None:
+def print_summary_table(results: Sequence[RepositoryResult]) -> None:
     """
     Print the final synchronisation summary table.
 
@@ -594,9 +379,7 @@ def print_summary_table(
     display.console.print(create_summary_table(results))
 
 
-def create_failure_summary_table(
-    results: Iterable[RepositoryResult],
-) -> Table:
+def create_failure_summary_table(results: Iterable[RepositoryResult]) -> Table:
     """
     Create a grouped summary of explicit failure categories.
 
@@ -621,57 +404,21 @@ def create_failure_summary_table(
 
         counts[result["result"]] += 1
 
-    table = create_table(
-        show_header=True,
-        show_lines=False,
-        expand=False,
-    )
+    table = create_table(show_header=True, show_lines=False, expand=False)
 
-    table.add_column(
-        "Failure",
-        style=STYLE_ERROR,
-        no_wrap=True,
-    )
-    table.add_column(
-        "Count",
-        justify="right",
-        style=STYLE_ERROR,
-        no_wrap=True,
-    )
+    table.add_column("Failure", style=STYLE_ERROR, no_wrap=True)
+    table.add_column("Count", justify="right", style=STYLE_ERROR, no_wrap=True)
 
-    for status, count in sorted(
-        counts.items(),
-        key=lambda item: REPOSITORY_RESULT_LABELS[item[0]].casefold(),
-    ):
-        table.add_row(
-            Text(
-                REPOSITORY_RESULT_LABELS[status],
-                style=REPOSITORY_RESULT_STYLES[status],
-            ),
-            Text(
-                str(count),
-                style=REPOSITORY_RESULT_STYLES[status],
-            ),
-        )
+    for status, count in sorted(counts.items(), key=lambda item: REPOSITORY_RESULT_LABELS[item[0]].casefold()):
+        table.add_row(Text(REPOSITORY_RESULT_LABELS[status], style=REPOSITORY_RESULT_STYLES[status]), Text(str(count), style=REPOSITORY_RESULT_STYLES[status]))
 
     if not counts:
-        table.add_row(
-            Text(
-                "None",
-                style=STYLE_MUTED,
-            ),
-            Text(
-                "0",
-                style=STYLE_MUTED,
-            ),
-        )
+        table.add_row(Text("None", style=STYLE_MUTED), Text("0", style=STYLE_MUTED))
 
     return table
 
 
-def print_failure_summary_table(
-    results: Sequence[RepositoryResult],
-) -> None:
+def print_failure_summary_table(results: Sequence[RepositoryResult]) -> None:
     """
     Print a grouped failure summary when failures exist.
 
@@ -687,9 +434,7 @@ def print_failure_summary_table(
     display.console.print(create_failure_summary_table(results))
 
 
-def create_status_results_table(
-    results: Sequence[RepositoryStatusResult],
-) -> Table:
+def create_status_results_table(results: Sequence[RepositoryStatusResult]) -> Table:
     """Create a detailed table of repository status checks."""
 
     table = create_table(show_lines=True)
@@ -713,55 +458,32 @@ def create_status_results_table(
     return table
 
 
-def print_status_results_table(
-    results: Sequence[RepositoryStatusResult],
-) -> None:
+def print_status_results_table(results: Sequence[RepositoryStatusResult]) -> None:
     """Print detailed repository status checks."""
 
     display.console.print(create_status_results_table(results))
 
 
-def create_status_summary_table(
-    results: Sequence[RepositoryStatusResult],
-) -> Table:
+def create_status_summary_table(results: Sequence[RepositoryStatusResult]) -> Table:
     """Create a grouped repository status summary table."""
 
-    counts: Counter[RepositoryStatusCheckStatus] = Counter(
-        result["status"] for result in results
-    )
+    counts: Counter[RepositoryStatusCheckStatus] = Counter(result["status"] for result in results)
     table = create_table(show_header=False, expand=False)
     table.add_column("Status", style=STYLE_DETAIL_LABEL, no_wrap=True)
     table.add_column("Count", justify="right", no_wrap=True)
     table.add_row("Total", Text(str(len(results)), style=STYLE_REPOSITORY))
-    table.add_row(
-        "Clean",
-        Text(str(counts["clean"]), style=REPOSITORY_STATUS_CHECK_STYLES["clean"]),
-    )
-    table.add_row(
-        "Not clean",
-        Text(
-            str(len(results) - counts["clean"]),
-            style=STYLE_WARNING,
-        ),
-    )
+    table.add_row("Clean", Text(str(counts["clean"]), style=REPOSITORY_STATUS_CHECK_STYLES["clean"]))
+    table.add_row("Not clean", Text(str(len(results) - counts["clean"]), style=STYLE_WARNING))
 
-    for status, count in sorted(
-        counts.items(),
-        key=lambda item: REPOSITORY_STATUS_CHECK_LABELS[item[0]].casefold(),
-    ):
+    for status, count in sorted(counts.items(), key=lambda item: REPOSITORY_STATUS_CHECK_LABELS[item[0]].casefold()):
         if status == "clean":
             continue
-        table.add_row(
-            REPOSITORY_STATUS_CHECK_LABELS[status],
-            Text(str(count), style=REPOSITORY_STATUS_CHECK_STYLES[status]),
-        )
+        table.add_row(REPOSITORY_STATUS_CHECK_LABELS[status], Text(str(count), style=REPOSITORY_STATUS_CHECK_STYLES[status]))
 
     return table
 
 
-def print_status_summary_table(
-    results: Sequence[RepositoryStatusResult],
-) -> None:
+def print_status_summary_table(results: Sequence[RepositoryStatusResult]) -> None:
     """Print grouped repository status counts."""
 
     display.console.print(create_status_summary_table(results))

@@ -20,20 +20,8 @@ from rich.console import Console
 from rich.markup import escape
 from rich.text import Text
 
-from .constants import (
-    DEFAULT_CONSOLE_WIDTH,
-    MAX_CONSOLE_WIDTH,
-    MIN_CONSOLE_WIDTH,
-    PROGRAM_ALIAS,
-    PROGRAM_NAME,
-)
-from .models import (
-    RepositoryAction,
-    RepositoryFailureStatus,
-    RepositoryInspectionStatus,
-    RepositoryResultStatus,
-    RepositoryStatusCheckStatus,
-)
+from .constants import DEFAULT_CONSOLE_WIDTH, MAX_CONSOLE_WIDTH, MIN_CONSOLE_WIDTH, PROGRAM_ALIAS, PROGRAM_NAME
+from .models import RepositoryAction, RepositoryFailureStatus, RepositoryInspectionStatus, RepositoryResultStatus, RepositoryStatusCheckStatus
 from .styles import (
     LABEL_ERROR,
     LABEL_INFORMATION,
@@ -67,13 +55,7 @@ from .styles import (
 from .utils import abbreviate_home_path
 
 
-def create_console(
-    *,
-    width: int | None = None,
-    file: TextIO | None = None,
-    no_colour: bool = False,
-    force_terminal: bool | None = None,
-) -> Console:
+def create_console(*, width: int | None = None, file: TextIO | None = None, no_colour: bool = False, force_terminal: bool | None = None) -> Console:
     """
     Create the Rich console used by the application.
 
@@ -99,33 +81,15 @@ def create_console(
 
     effective_width = DEFAULT_CONSOLE_WIDTH if width is None else width
 
-    effective_width = max(
-        MIN_CONSOLE_WIDTH,
-        min(
-            effective_width,
-            MAX_CONSOLE_WIDTH,
-        ),
-    )
+    effective_width = max(MIN_CONSOLE_WIDTH, min(effective_width, MAX_CONSOLE_WIDTH))
 
-    return Console(
-        file=file,
-        width=effective_width,
-        color_system=None if no_colour else "auto",
-        force_terminal=force_terminal,
-        soft_wrap=False,
-    )
+    return Console(file=file, width=effective_width, color_system=None if no_colour else "auto", force_terminal=force_terminal, soft_wrap=False)
 
 
 console = create_console()
 
 
-def configure_console(
-    *,
-    width: int | None = None,
-    file: TextIO | None = None,
-    no_colour: bool = False,
-    force_terminal: bool | None = None,
-) -> Console:
+def configure_console(*, width: int | None = None, file: TextIO | None = None, no_colour: bool = False, force_terminal: bool | None = None) -> Console:
     """
     Replace the module-level console.
 
@@ -145,12 +109,7 @@ def configure_console(
 
     global console
 
-    console = create_console(
-        width=width,
-        file=file,
-        no_colour=no_colour,
-        force_terminal=force_terminal,
-    )
+    console = create_console(width=width, file=file, no_colour=no_colour, force_terminal=force_terminal)
 
     return console
 
@@ -190,26 +149,12 @@ def print_program_header() -> None:
 
     console.print()
 
-    console.rule(
-        Text(
-            PROGRAM_NAME,
-            style=STYLE_HEADING,
-        ),
-        style=STYLE_RULE_PRIMARY,
-    )
+    console.rule(Text(PROGRAM_NAME, style=STYLE_HEADING), style=STYLE_RULE_PRIMARY)
 
-    console.print(
-        Text(
-            f"Command: {get_command_name()}",
-            style=STYLE_MUTED,
-        ),
-        justify="center",
-    )
+    console.print(Text(f"Command: {get_command_name()}", style=STYLE_MUTED), justify="center")
 
 
-def print_section(
-    title: str,
-) -> None:
+def print_section(title: str) -> None:
     """
     Print a section rule.
 
@@ -218,13 +163,7 @@ def print_section(
 
     """
 
-    console.rule(
-        Text(
-            title,
-            style=STYLE_HEADING,
-        ),
-        style=STYLE_RULE_PRIMARY,
-    )
+    console.rule(Text(title, style=STYLE_HEADING), style=STYLE_RULE_PRIMARY)
 
 
 def print_blank_line() -> None:
@@ -250,13 +189,7 @@ def format_bracket_label(label: str) -> str:
     return f"[ {label.strip()} ]"
 
 
-def print_message(
-    label: str,
-    message: str,
-    *,
-    label_style: str,
-    message_style: str | None = None,
-) -> None:
+def print_message(label: str, message: str, *, label_style: str, message_style: str | None = None) -> None:
     """
     Print a labelled console message.
 
@@ -270,25 +203,14 @@ def print_message(
 
     output = Text()
 
-    output.append(
-        format_bracket_label(label),
-        style=label_style,
-    )
+    output.append(format_bracket_label(label), style=label_style)
     output.append(" ")
-    output.append(
-        message,
-        style=message_style,
-    )
+    output.append(message, style=message_style)
 
-    console.print(
-        output,
-        overflow="fold",
-    )
+    console.print(output, overflow="fold")
 
 
-def print_info(
-    message: str,
-) -> None:
+def print_info(message: str) -> None:
     """
     Print an informational message.
 
@@ -297,16 +219,10 @@ def print_info(
 
     """
 
-    print_message(
-        LABEL_INFORMATION,
-        message,
-        label_style=STYLE_INFORMATION,
-    )
+    print_message(LABEL_INFORMATION, message, label_style=STYLE_INFORMATION)
 
 
-def print_success(
-    message: str,
-) -> None:
+def print_success(message: str) -> None:
     """
     Print a success message.
 
@@ -315,16 +231,10 @@ def print_success(
 
     """
 
-    print_message(
-        LABEL_SUCCESS,
-        message,
-        label_style=STYLE_SUCCESS,
-    )
+    print_message(LABEL_SUCCESS, message, label_style=STYLE_SUCCESS)
 
 
-def print_warning(
-    message: str,
-) -> None:
+def print_warning(message: str) -> None:
     """
     Print a warning message.
 
@@ -333,16 +243,10 @@ def print_warning(
 
     """
 
-    print_message(
-        LABEL_WARNING,
-        message,
-        label_style=STYLE_WARNING,
-    )
+    print_message(LABEL_WARNING, message, label_style=STYLE_WARNING)
 
 
-def print_error(
-    message: str,
-) -> None:
+def print_error(message: str) -> None:
     """
     Print an error message.
 
@@ -351,16 +255,10 @@ def print_error(
 
     """
 
-    print_message(
-        LABEL_ERROR,
-        message,
-        label_style=STYLE_ERROR,
-    )
+    print_message(LABEL_ERROR, message, label_style=STYLE_ERROR)
 
 
-def print_system(
-    message: str,
-) -> None:
+def print_system(message: str) -> None:
     """
     Print a system message.
 
@@ -371,18 +269,10 @@ def print_system(
 
     """
 
-    print_message(
-        LABEL_SYSTEM,
-        message,
-        label_style=STYLE_SYSTEM,
-        message_style=STYLE_SYSTEM,
-    )
+    print_message(LABEL_SYSTEM, message, label_style=STYLE_SYSTEM, message_style=STYLE_SYSTEM)
 
 
-def print_detail(
-    label: str,
-    value: object,
-) -> None:
+def print_detail(label: str, value: object) -> None:
     """
     Print a labelled detail line.
 
@@ -394,23 +284,14 @@ def print_detail(
 
     output = Text()
 
-    output.append(
-        f"{label}:",
-        style=STYLE_DETAIL_LABEL,
-    )
+    output.append(f"{label}:", style=STYLE_DETAIL_LABEL)
     output.append(" ")
     output.append(str(value))
 
-    console.print(
-        output,
-        overflow="fold",
-    )
+    console.print(output, overflow="fold")
 
 
-def print_path_detail(
-    label: str,
-    path: Path,
-) -> None:
+def print_path_detail(label: str, path: Path) -> None:
     """
     Print a labelled filesystem path.
 
@@ -424,26 +305,14 @@ def print_path_detail(
 
     output = Text()
 
-    output.append(
-        f"{label}:",
-        style=STYLE_DETAIL_LABEL,
-    )
+    output.append(f"{label}:", style=STYLE_DETAIL_LABEL)
     output.append(" ")
-    output.append(
-        abbreviate_home_path(path),
-        style=STYLE_PATH,
-    )
+    output.append(abbreviate_home_path(path), style=STYLE_PATH)
 
-    console.print(
-        output,
-        overflow="fold",
-    )
+    console.print(output, overflow="fold")
 
 
-def format_repository_name(
-    organisation_name: str,
-    repository_name: str,
-) -> str:
+def format_repository_name(organisation_name: str, repository_name: str) -> str:
     """
     Format a GitHub repository's full name.
 
@@ -459,15 +328,7 @@ def format_repository_name(
     return f"{organisation_name}/{repository_name}"
 
 
-def print_repository_message(
-    label: str,
-    organisation_name: str,
-    repository_name: str,
-    *,
-    label_style: str,
-    message: str | None = None,
-    path: Path | None = None,
-) -> None:
+def print_repository_message(label: str, organisation_name: str, repository_name: str, *, label_style: str, message: str | None = None, path: Path | None = None) -> None:
     """
     Print a labelled repository message.
 
@@ -487,62 +348,28 @@ def print_repository_message(
 
     heading = Text()
 
-    heading.append(
-        format_bracket_label(label),
-        style=label_style,
-    )
+    heading.append(format_bracket_label(label), style=label_style)
     heading.append(" ")
-    heading.append(
-        format_repository_name(
-            organisation_name,
-            repository_name,
-        ),
-        style=STYLE_REPOSITORY,
-    )
+    heading.append(format_repository_name(organisation_name, repository_name), style=STYLE_REPOSITORY)
 
-    console.print(
-        heading,
-        overflow="fold",
-    )
+    console.print(heading, overflow="fold")
 
     if path is not None:
         path_output = Text("    ")
-        path_output.append(
-            "Path:",
-            style=STYLE_DETAIL_LABEL,
-        )
+        path_output.append("Path:", style=STYLE_DETAIL_LABEL)
         path_output.append(" ")
-        path_output.append(
-            abbreviate_home_path(path),
-            style=STYLE_PATH,
-        )
+        path_output.append(abbreviate_home_path(path), style=STYLE_PATH)
 
-        console.print(
-            path_output,
-            overflow="fold",
-        )
+        console.print(path_output, overflow="fold")
 
     if message:
         message_output = Text("    ")
-        message_output.append(
-            message,
-            style=STYLE_MUTED,
-        )
+        message_output.append(message, style=STYLE_MUTED)
 
-        console.print(
-            message_output,
-            overflow="fold",
-        )
+        console.print(message_output, overflow="fold")
 
 
-def print_repository_action(
-    action: RepositoryAction,
-    organisation_name: str,
-    repository_name: str,
-    *,
-    path: Path | None = None,
-    message: str | None = None,
-) -> None:
+def print_repository_action(action: RepositoryAction, organisation_name: str, repository_name: str, *, path: Path | None = None, message: str | None = None) -> None:
     """
     Print a repository action.
 
@@ -558,24 +385,10 @@ def print_repository_action(
     label = REPOSITORY_ACTION_LABELS[action]
     style = REPOSITORY_ACTION_STYLES[action]
 
-    print_repository_message(
-        label,
-        organisation_name,
-        repository_name,
-        label_style=style,
-        message=message,
-        path=path,
-    )
+    print_repository_message(label, organisation_name, repository_name, label_style=style, message=message, path=path)
 
 
-def print_inspection_status(
-    status: RepositoryInspectionStatus,
-    organisation_name: str,
-    repository_name: str,
-    *,
-    message: str | None = None,
-    path: Path | None = None,
-) -> None:
+def print_inspection_status(status: RepositoryInspectionStatus, organisation_name: str, repository_name: str, *, message: str | None = None, path: Path | None = None) -> None:
     """
     Print a repository inspection status.
 
@@ -591,44 +404,16 @@ def print_inspection_status(
     label = REPOSITORY_INSPECTION_LABELS[status]
     style = REPOSITORY_INSPECTION_STYLES[status]
 
-    print_repository_message(
-        label,
-        organisation_name,
-        repository_name,
-        label_style=style,
-        message=message,
-        path=path,
-    )
+    print_repository_message(label, organisation_name, repository_name, label_style=style, message=message, path=path)
 
 
-def print_status_check(
-    status: RepositoryStatusCheckStatus,
-    organisation_name: str,
-    repository_name: str,
-    *,
-    message: str | None = None,
-    path: Path | None = None,
-) -> None:
+def print_status_check(status: RepositoryStatusCheckStatus, organisation_name: str, repository_name: str, *, message: str | None = None, path: Path | None = None) -> None:
     """Print a repository status check."""
 
-    print_repository_message(
-        REPOSITORY_STATUS_CHECK_LABELS[status],
-        organisation_name,
-        repository_name,
-        label_style=REPOSITORY_STATUS_CHECK_STYLES[status],
-        message=message,
-        path=path,
-    )
+    print_repository_message(REPOSITORY_STATUS_CHECK_LABELS[status], organisation_name, repository_name, label_style=REPOSITORY_STATUS_CHECK_STYLES[status], message=message, path=path)
 
 
-def print_repository_result(
-    status: RepositoryResultStatus,
-    organisation_name: str,
-    repository_name: str,
-    *,
-    message: str | None = None,
-    path: Path | None = None,
-) -> None:
+def print_repository_result(status: RepositoryResultStatus, organisation_name: str, repository_name: str, *, message: str | None = None, path: Path | None = None) -> None:
     """
     Print a completed repository result.
 
@@ -644,24 +429,10 @@ def print_repository_result(
     label = REPOSITORY_RESULT_LABELS[status]
     style = REPOSITORY_RESULT_STYLES[status]
 
-    print_repository_message(
-        label,
-        organisation_name,
-        repository_name,
-        label_style=style,
-        message=message,
-        path=path,
-    )
+    print_repository_message(label, organisation_name, repository_name, label_style=style, message=message, path=path)
 
 
-def print_repository_failure(
-    status: RepositoryFailureStatus,
-    organisation_name: str,
-    repository_name: str,
-    message: str,
-    *,
-    path: Path | None = None,
-) -> None:
+def print_repository_failure(status: RepositoryFailureStatus, organisation_name: str, repository_name: str, message: str, *, path: Path | None = None) -> None:
     """
     Print a failed repository result.
 
@@ -677,21 +448,10 @@ def print_repository_failure(
     label = REPOSITORY_RESULT_LABELS[status]
     style = REPOSITORY_RESULT_STYLES[status]
 
-    print_repository_message(
-        label,
-        organisation_name,
-        repository_name,
-        label_style=style,
-        message=message,
-        path=path,
-    )
+    print_repository_message(label, organisation_name, repository_name, label_style=style, message=message, path=path)
 
 
-def print_organisation_header(
-    organisation_name: str,
-    *,
-    destination_name: str | None = None,
-) -> None:
+def print_organisation_header(organisation_name: str, *, destination_name: str | None = None) -> None:
     """
     Print an organisation heading.
 
@@ -703,31 +463,16 @@ def print_organisation_header(
 
     heading = Text()
 
-    heading.append(
-        organisation_name,
-        style=STYLE_HEADING,
-    )
+    heading.append(organisation_name, style=STYLE_HEADING)
 
     if destination_name is not None and destination_name != organisation_name:
         heading.append(" ")
-        heading.append(
-            f"({destination_name})",
-            style=STYLE_MUTED,
-        )
+        heading.append(f"({destination_name})", style=STYLE_MUTED)
 
-    console.rule(
-        heading,
-        style=STYLE_RULE_PRIMARY,
-    )
+    console.rule(heading, style=STYLE_RULE_PRIMARY)
 
 
-def print_configuration_summary(
-    *,
-    config_path: Path,
-    clone_protocol: str,
-    organisation_count: int,
-    repository_count: int,
-) -> None:
+def print_configuration_summary(*, config_path: Path, clone_protocol: str, organisation_count: int, repository_count: int) -> None:
     """
     Print a summary of the validated configuration.
 
@@ -741,32 +486,13 @@ def print_configuration_summary(
 
     print_section("Configuration")
 
-    print_path_detail(
-        "Configuration file",
-        config_path,
-    )
-    print_detail(
-        "Default clone protocol",
-        clone_protocol.upper(),
-    )
-    print_detail(
-        "Organisations",
-        organisation_count,
-    )
-    print_detail(
-        "Repositories",
-        repository_count,
-    )
+    print_path_detail("Configuration file", config_path)
+    print_detail("Default clone protocol", clone_protocol.upper())
+    print_detail("Organisations", organisation_count)
+    print_detail("Repositories", repository_count)
 
 
-def print_completion_totals(
-    *,
-    total: int,
-    cloned: int,
-    updated: int,
-    skipped: int,
-    failed: int,
-) -> None:
+def print_completion_totals(*, total: int, cloned: int, updated: int, skipped: int, failed: int) -> None:
     """
     Print compact synchronisation totals without a section heading.
 
@@ -798,11 +524,7 @@ def print_completion_totals(
     )
 
 
-def print_completion_status(
-    *,
-    skipped: int,
-    failed: int,
-) -> None:
+def print_completion_status(*, skipped: int, failed: int) -> None:
     """
     Print the final synchronisation status message.
 
@@ -817,32 +539,19 @@ def print_completion_status(
     if failed:
         repository_word = "repository" if failed == 1 else "repositories"
 
-        print_error(
-            f"Synchronisation completed with {failed} failed {repository_word}."
-        )
+        print_error(f"Synchronisation completed with {failed} failed {repository_word}.")
         return
 
     if skipped:
         repository_word = "repository" if skipped == 1 else "repositories"
 
-        print_warning(
-            "Synchronisation completed successfully, with "
-            f"{skipped} skipped {repository_word}."
-        )
+        print_warning(f"Synchronisation completed successfully, with {skipped} skipped {repository_word}.")
         return
 
     print_success("All configured repositories were synchronised successfully.")
 
 
-def print_completion_summary(
-    *,
-    total: int,
-    cloned: int,
-    updated: int,
-    skipped: int,
-    failed: int,
-    show_totals: bool = True,
-) -> None:
+def print_completion_summary(*, total: int, cloned: int, updated: int, skipped: int, failed: int, show_totals: bool = True) -> None:
     """
     Print compact totals and the final synchronisation status.
 
@@ -861,23 +570,12 @@ def print_completion_summary(
     """
 
     if show_totals:
-        print_completion_totals(
-            total=total,
-            cloned=cloned,
-            updated=updated,
-            skipped=skipped,
-            failed=failed,
-        )
+        print_completion_totals(total=total, cloned=cloned, updated=updated, skipped=skipped, failed=failed)
 
-    print_completion_status(
-        skipped=skipped,
-        failed=failed,
-    )
+    print_completion_status(skipped=skipped, failed=failed)
 
 
-def print_unhandled_error(
-    error: BaseException,
-) -> None:
+def print_unhandled_error(error: BaseException) -> None:
     """
     Print an unexpected application error safely.
 

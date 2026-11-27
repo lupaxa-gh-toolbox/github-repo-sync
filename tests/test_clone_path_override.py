@@ -43,20 +43,8 @@ def test_organisation_clone_path_overrides_the_global_root() -> None:
 
     assert organisation["repositories"][0]["clone_path"] == home
     assert organisation["repositories"][1]["clone_path"] == home
-    assert (
-        build_repository_path(
-            organisation,
-            organisation["repositories"][0],
-        )
-        == Path.home() / ".config" / ".github-intel"
-    )
-    assert (
-        build_repository_path(
-            organisation,
-            organisation["repositories"][1],
-        )
-        == Path.home() / ".config" / "dockerhub-intel"
-    )
+    assert build_repository_path(organisation, organisation["repositories"][0]) == Path.home() / ".config" / ".github-intel"
+    assert build_repository_path(organisation, organisation["repositories"][1]) == Path.home() / ".config" / "dockerhub-intel"
 
 
 def test_repository_clone_path_overrides_the_organisation_root() -> None:
@@ -84,13 +72,7 @@ def test_repository_clone_path_overrides_the_organisation_root() -> None:
 
     assert organisation["repositories"][0]["clone_path"] == str(Path.home())
     assert organisation["repositories"][1]["clone_path"] == gitmaster
-    assert (
-        build_repository_path(
-            organisation,
-            organisation["repositories"][1],
-        )
-        == Path(gitmaster) / ".config" / "dockerhub-intel"
-    )
+    assert build_repository_path(organisation, organisation["repositories"][1]) == Path(gitmaster) / ".config" / "dockerhub-intel"
 
 
 def test_omitted_clone_path_uses_the_global_root() -> None:
@@ -153,19 +135,9 @@ def test_dot_alias_places_repositories_directly_under_clone_path() -> None:
         )
     )
 
-    home_organisation = next(
-        organisation
-        for organisation in validated["organisations"]
-        if organisation["destination_name"] == "."
-    )
+    home_organisation = next(organisation for organisation in validated["organisations"] if organisation["destination_name"] == ".")
 
-    assert (
-        build_repository_path(
-            home_organisation,
-            home_organisation["repositories"][0],
-        )
-        == Path.home() / "bin"
-    )
+    assert build_repository_path(home_organisation, home_organisation["repositories"][0]) == Path.home() / "bin"
 
 
 def test_duplicate_repository_for_one_organisation_is_rejected() -> None:

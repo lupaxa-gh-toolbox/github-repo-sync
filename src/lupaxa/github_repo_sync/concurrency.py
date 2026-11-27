@@ -29,13 +29,7 @@ def default_worker_count() -> int:
     return os.cpu_count() or 1
 
 
-def run_ordered_tasks(
-    items: Sequence[_T],
-    worker: Callable[[_T], _R],
-    *,
-    workers: int,
-    on_result: Callable[[int, _R], None] | None = None,
-) -> list[_R]:
+def run_ordered_tasks(items: Sequence[_T], worker: Callable[[_T], _R], *, workers: int, on_result: Callable[[int, _R], None] | None = None) -> list[_R]:
     """
     Run tasks concurrently and yield results in submission order.
 
@@ -90,9 +84,7 @@ def run_ordered_tasks(
             next_index += 1
 
     with ThreadPoolExecutor(max_workers=min(workers, len(items))) as executor:
-        future_to_index = {
-            executor.submit(worker, item): index for index, item in enumerate(items)
-        }
+        future_to_index = {executor.submit(worker, item): index for index, item in enumerate(items)}
 
         try:
             for future in as_completed(future_to_index):

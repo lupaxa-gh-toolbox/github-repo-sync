@@ -9,13 +9,7 @@ from git import GitCommandError, Repo
 import pytest
 
 from lupaxa.github_repo_sync.exceptions import RepositorySyncError
-from lupaxa.github_repo_sync.git_operations import (
-    check_repository_status,
-    clone_repository,
-    format_git_error,
-    is_transient_git_error,
-    update_repository,
-)
+from lupaxa.github_repo_sync.git_operations import check_repository_status, clone_repository, format_git_error, is_transient_git_error, update_repository
 
 TRANSIENT_STDERR = (
     "kex_exchange_identification: Connection closed by remote host\n"
@@ -46,10 +40,7 @@ def _seed_clone(tmp_path: Path, org: str, repo_name: str) -> Path:
 
     origin_url = f"https://github.com/{org}/{repo_name}.git"
     origin = repository.create_remote("origin", origin_url)
-    repository.git.update_ref(
-        "refs/remotes/origin/main",
-        repository.head.commit.hexsha,
-    )
+    repository.git.update_ref("refs/remotes/origin/main", repository.head.commit.hexsha)
     repository.heads.main.set_tracking_branch(origin.refs.main)
     repository.close()
 
@@ -79,10 +70,7 @@ def test_format_git_error_keeps_ssh_handshake_lines() -> None:
     assert "stderr:" not in message
 
 
-def test_update_repository_fetches_then_merges_locally(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_update_repository_fetches_then_merges_locally(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     work = _seed_clone(tmp_path, "org", "repo")
     fetch_mock = MagicMock(return_value=[])
     pull_mock = MagicMock()
@@ -98,10 +86,7 @@ def test_update_repository_fetches_then_merges_locally(
     pull_mock.assert_not_called()
 
 
-def test_update_repository_retries_transient_fetch_then_succeeds(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_update_repository_retries_transient_fetch_then_succeeds(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     work = _seed_clone(tmp_path, "org", "repo")
     attempts = {"count": 0}
     sleeps: list[float] = []
@@ -113,10 +98,7 @@ def test_update_repository_retries_transient_fetch_then_succeeds(
         return []
 
     monkeypatch.setattr("git.remote.Remote.fetch", fetch)
-    monkeypatch.setattr(
-        "lupaxa.github_repo_sync.git_operations.time.sleep",
-        sleeps.append,
-    )
+    monkeypatch.setattr("lupaxa.github_repo_sync.git_operations.time.sleep", sleeps.append)
 
     outcome = update_repository(work, "org", "repo")
 
@@ -125,10 +107,7 @@ def test_update_repository_retries_transient_fetch_then_succeeds(
     assert sleeps == [0.5, 1.5]
 
 
-def test_update_repository_does_not_retry_fast_forward_failure(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_update_repository_does_not_retry_fast_forward_failure(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     work = _seed_clone(tmp_path, "org", "repo")
     repository = Repo(work)
     try:
@@ -147,10 +126,7 @@ def test_update_repository_does_not_retry_fast_forward_failure(
 
     fetch_mock = MagicMock(return_value=[])
     monkeypatch.setattr("git.remote.Remote.fetch", fetch_mock)
-    monkeypatch.setattr(
-        "lupaxa.github_repo_sync.git_operations.time.sleep",
-        lambda _seconds: None,
-    )
+    monkeypatch.setattr("lupaxa.github_repo_sync.git_operations.time.sleep", lambda _seconds: None)
 
     with pytest.raises(RepositorySyncError, match="fast-forward"):
         update_repository(work, "org", "repo")
@@ -158,10 +134,7 @@ def test_update_repository_does_not_retry_fast_forward_failure(
     assert fetch_mock.call_count == 1
 
 
-def test_check_repository_status_retries_transient_fetch(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_check_repository_status_retries_transient_fetch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     work = _seed_clone(tmp_path, "org", "repo")
     attempts = {"count": 0}
 
@@ -172,10 +145,7 @@ def test_check_repository_status_retries_transient_fetch(
         return []
 
     monkeypatch.setattr("git.remote.Remote.fetch", fetch)
-    monkeypatch.setattr(
-        "lupaxa.github_repo_sync.git_operations.time.sleep",
-        lambda _seconds: None,
-    )
+    monkeypatch.setattr("lupaxa.github_repo_sync.git_operations.time.sleep", lambda _seconds: None)
 
     result = check_repository_status(work, "org", "repo")
 
@@ -183,10 +153,7 @@ def test_check_repository_status_retries_transient_fetch(
     assert attempts["count"] == 2
 
 
-def test_clone_repository_retries_transient_clone(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_clone_repository_retries_transient_clone(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     destination = tmp_path / "org" / "repo"
     attempts = {"count": 0}
 
@@ -197,14 +164,8 @@ def test_clone_repository_retries_transient_clone(
         destination.mkdir(parents=True)
         Repo.init(destination)
 
-    monkeypatch.setattr(
-        "lupaxa.github_repo_sync.git_operations.Repo.clone_from",
-        clone_from,
-    )
-    monkeypatch.setattr(
-        "lupaxa.github_repo_sync.git_operations.time.sleep",
-        lambda _seconds: None,
-    )
+    monkeypatch.setattr("lupaxa.github_repo_sync.git_operations.Repo.clone_from", clone_from)
+    monkeypatch.setattr("lupaxa.github_repo_sync.git_operations.time.sleep", lambda _seconds: None)
 
     clone_repository("https://github.com/org/repo.git", destination)
 

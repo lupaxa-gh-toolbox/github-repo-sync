@@ -7,13 +7,8 @@ from pathlib import Path
 from git import Repo
 import pytest
 
-from lupaxa.github_repo_sync.git_operations import (
-    configuration_repository_status,
-    fast_forward_configuration_repository,
-)
-from lupaxa.github_repo_sync.loader import (
-    refresh_default_configuration_repository,
-)
+from lupaxa.github_repo_sync.git_operations import configuration_repository_status, fast_forward_configuration_repository
+from lupaxa.github_repo_sync.loader import refresh_default_configuration_repository
 
 
 def _identity(repository: Repo) -> None:
@@ -22,39 +17,21 @@ def _identity(repository: Repo) -> None:
         config.set_value("user", "email", "test@example.com")
 
 
-def test_other_config_path_is_not_refreshed(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_other_config_path_is_not_refreshed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     config_dir = tmp_path / ".config" / "github-repo-sync"
     config_dir.mkdir(parents=True)
-    monkeypatch.setattr(
-        "lupaxa.github_repo_sync.loader.DEFAULT_CONFIG_DIRECTORY",
-        config_dir,
-    )
-    monkeypatch.setattr(
-        "lupaxa.github_repo_sync.loader.DEFAULT_CONFIG_FILENAME",
-        config_dir / "github-repo-sync.yaml",
-    )
+    monkeypatch.setattr("lupaxa.github_repo_sync.loader.DEFAULT_CONFIG_DIRECTORY", config_dir)
+    monkeypatch.setattr("lupaxa.github_repo_sync.loader.DEFAULT_CONFIG_FILENAME", config_dir / "github-repo-sync.yaml")
 
     assert refresh_default_configuration_repository(tmp_path / "other.yaml") is None
 
 
-def test_missing_git_directory_is_not_refreshed(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_missing_git_directory_is_not_refreshed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     config_dir = tmp_path / ".config" / "github-repo-sync"
     config_dir.mkdir(parents=True)
     config_file = config_dir / "github-repo-sync.yaml"
-    monkeypatch.setattr(
-        "lupaxa.github_repo_sync.loader.DEFAULT_CONFIG_DIRECTORY",
-        config_dir,
-    )
-    monkeypatch.setattr(
-        "lupaxa.github_repo_sync.loader.DEFAULT_CONFIG_FILENAME",
-        config_file,
-    )
+    monkeypatch.setattr("lupaxa.github_repo_sync.loader.DEFAULT_CONFIG_DIRECTORY", config_dir)
+    monkeypatch.setattr("lupaxa.github_repo_sync.loader.DEFAULT_CONFIG_FILENAME", config_file)
 
     assert refresh_default_configuration_repository(config_file) is None
 

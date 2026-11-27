@@ -15,19 +15,9 @@ from typing import IO, Any
 import json5
 import yaml
 
-from .constants import (
-    DEFAULT_CONFIG_BASENAME,
-    DEFAULT_CONFIG_DIRECTORY,
-    DEFAULT_CONFIG_DIRECTORY_BASENAME,
-    DEFAULT_CONFIG_EXTENSIONS,
-    DEFAULT_CONFIG_FILENAME,
-    DEFAULT_CONFIG_HOME,
-)
+from .constants import DEFAULT_CONFIG_BASENAME, DEFAULT_CONFIG_DIRECTORY, DEFAULT_CONFIG_DIRECTORY_BASENAME, DEFAULT_CONFIG_EXTENSIONS, DEFAULT_CONFIG_FILENAME, DEFAULT_CONFIG_HOME
 from .exceptions import ConfigurationError
-from .git_operations import (
-    configuration_repository_status,
-    fast_forward_configuration_repository,
-)
+from .git_operations import configuration_repository_status, fast_forward_configuration_repository
 from .utils import resolve_path
 
 
@@ -45,14 +35,10 @@ def _configuration_candidates(directory: Path, basename: str) -> list[Path]:
 
     """
 
-    return [
-        directory / f"{basename}{extension}" for extension in DEFAULT_CONFIG_EXTENSIONS
-    ]
+    return [directory / f"{basename}{extension}" for extension in DEFAULT_CONFIG_EXTENSIONS]
 
 
-def resolve_default_configuration_path(
-    search_dir: Path | None = None,
-) -> Path:
+def resolve_default_configuration_path(search_dir: Path | None = None) -> Path:
     """
     Find the default configuration file.
 
@@ -77,20 +63,11 @@ def resolve_default_configuration_path(
 
     if search_dir is None:
         candidates = [
-            *_configuration_candidates(
-                DEFAULT_CONFIG_DIRECTORY,
-                DEFAULT_CONFIG_DIRECTORY_BASENAME,
-            ),
-            *_configuration_candidates(
-                DEFAULT_CONFIG_HOME,
-                DEFAULT_CONFIG_BASENAME,
-            ),
+            *_configuration_candidates(DEFAULT_CONFIG_DIRECTORY, DEFAULT_CONFIG_DIRECTORY_BASENAME),
+            *_configuration_candidates(DEFAULT_CONFIG_HOME, DEFAULT_CONFIG_BASENAME),
         ]
     else:
-        candidates = _configuration_candidates(
-            search_dir,
-            DEFAULT_CONFIG_BASENAME,
-        )
+        candidates = _configuration_candidates(search_dir, DEFAULT_CONFIG_BASENAME)
 
     for candidate in candidates:
         if candidate.is_file():
@@ -100,9 +77,7 @@ def resolve_default_configuration_path(
     raise ConfigurationError(f"Configuration file does not exist: {listed}")
 
 
-def configuration_repository_directory(
-    requested_path: Path,
-) -> Path | None:
+def configuration_repository_directory(requested_path: Path) -> Path | None:
     """
     Return ``~/.config/github-repo-sync`` when it is the active checkout.
 
@@ -131,9 +106,7 @@ def configuration_repository_directory(
     return directory
 
 
-def refresh_default_configuration_repository(
-    requested_path: Path,
-) -> dict[str, str] | None:
+def refresh_default_configuration_repository(requested_path: Path) -> dict[str, str] | None:
     """
     Fast-forward ``~/.config/github-repo-sync`` before the file is read.
 
@@ -158,11 +131,7 @@ def refresh_default_configuration_repository(
     return fast_forward_configuration_repository(directory)
 
 
-def configuration_repository_status_message(
-    requested_path: Path,
-    *,
-    offline: bool,
-) -> dict[str, str | int] | None:
+def configuration_repository_status_message(requested_path: Path, *, offline: bool) -> dict[str, str | int] | None:
     """
     Inspect the configuration repository without modifying it.
 
@@ -181,10 +150,7 @@ def configuration_repository_status_message(
     if directory is None:
         return None
 
-    return configuration_repository_status(
-        directory,
-        offline=offline,
-    )
+    return configuration_repository_status(directory, offline=offline)
 
 
 def select_configuration_path(config_path: Path) -> Path:
@@ -246,25 +212,17 @@ def load_configuration(config_path: Path) -> dict[str, Any]:
     try:
         config_path_status = config_path.stat()
     except FileNotFoundError as exc:
-        raise ConfigurationError(
-            f"Configuration file does not exist: {config_path}"
-        ) from exc
+        raise ConfigurationError(f"Configuration file does not exist: {config_path}") from exc
     except PermissionError as exc:
-        raise ConfigurationError(
-            f"Permission denied while accessing configuration: {config_path}"
-        ) from exc
+        raise ConfigurationError(f"Permission denied while accessing configuration: {config_path}") from exc
     except OSError as exc:
-        raise ConfigurationError(
-            f"Could not inspect configuration path '{config_path}': {exc}"
-        ) from exc
+        raise ConfigurationError(f"Could not inspect configuration path '{config_path}': {exc}") from exc
 
     if not config_path_status:
         raise ConfigurationError(f"Could not inspect configuration path: {config_path}")
 
     if not config_path.is_file():
-        raise ConfigurationError(
-            f"Configuration path is not a regular file: {config_path}"
-        )
+        raise ConfigurationError(f"Configuration path is not a regular file: {config_path}")
 
     suffix = config_path.suffix.casefold()
     format_name, parser = _parser_for_suffix(suffix)
@@ -273,21 +231,13 @@ def load_configuration(config_path: Path) -> dict[str, Any]:
         with config_path.open("r", encoding="utf-8") as config_file:
             configuration = parser(config_file)
     except PermissionError as exc:
-        raise ConfigurationError(
-            f"Permission denied while reading configuration: {config_path}"
-        ) from exc
+        raise ConfigurationError(f"Permission denied while reading configuration: {config_path}") from exc
     except UnicodeDecodeError as exc:
-        raise ConfigurationError(
-            f"Configuration file is not valid UTF-8: {config_path}"
-        ) from exc
+        raise ConfigurationError(f"Configuration file is not valid UTF-8: {config_path}") from exc
     except OSError as exc:
-        raise ConfigurationError(
-            f"Could not read configuration file '{config_path}': {exc}"
-        ) from exc
+        raise ConfigurationError(f"Could not read configuration file '{config_path}': {exc}") from exc
     except (ValueError, yaml.YAMLError) as exc:
-        raise ConfigurationError(
-            f"Invalid {format_name} syntax in '{config_path}': {exc}"
-        ) from exc
+        raise ConfigurationError(f"Invalid {format_name} syntax in '{config_path}': {exc}") from exc
 
     if not isinstance(configuration, dict):
         raise ConfigurationError("The top-level configuration value must be an object.")
@@ -295,9 +245,7 @@ def load_configuration(config_path: Path) -> dict[str, Any]:
     return configuration
 
 
-def _parser_for_suffix(
-    suffix: str,
-) -> tuple[str, Callable[[IO[str]], Any]]:
+def _parser_for_suffix(suffix: str) -> tuple[str, Callable[[IO[str]], Any]]:
     """
     Return the format name and parser for a configuration suffix.
 

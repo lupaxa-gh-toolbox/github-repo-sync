@@ -11,12 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import cast
 
-from .constants import (
-    DEFAULT_WORKER_COUNT,
-    EXIT_CONFIGURATION_ERROR,
-    EXIT_FAILURE,
-    EXIT_SUCCESS,
-)
+from .constants import DEFAULT_WORKER_COUNT, EXIT_CONFIGURATION_ERROR, EXIT_FAILURE, EXIT_SUCCESS
 from .display import (
     print_completion_summary,
     print_configuration_summary,
@@ -31,41 +26,12 @@ from .display import (
     print_system,
     print_warning,
 )
-from .exceptions import (
-    ConfigurationError,
-    RepositorySyncError,
-)
-from .loader import (
-    configuration_repository_status_message,
-    load_configuration,
-    refresh_default_configuration_repository,
-    select_configuration_path,
-)
-from .models import (
-    CloneProtocol,
-    RepositoryInspection,
-    RepositoryResult,
-    RepositoryResultStatus,
-    RepositoryStatusCheckStatus,
-    ValidatedConfiguration,
-)
-from .progress import (
-    advance_overall_repository,
-    finish_overall_progress,
-    repository_progress,
-    set_overall_repository,
-)
-from .status import (
-    RepositoryStatusResult,
-    collect_repository_statuses,
-)
-from .synchronisation import (
-    build_result,
-    count_results,
-    synchronisation_succeeded,
-    synchronise_repositories,
-    without_repository_path,
-)
+from .exceptions import ConfigurationError, RepositorySyncError
+from .loader import configuration_repository_status_message, load_configuration, refresh_default_configuration_repository, select_configuration_path
+from .models import CloneProtocol, RepositoryInspection, RepositoryResult, RepositoryResultStatus, RepositoryStatusCheckStatus, ValidatedConfiguration
+from .progress import advance_overall_repository, finish_overall_progress, repository_progress, set_overall_repository
+from .status import RepositoryStatusResult, collect_repository_statuses
+from .synchronisation import build_result, count_results, synchronisation_succeeded, synchronise_repositories, without_repository_path
 from .tables import (
     print_configuration_table,
     print_failure_summary_table,
@@ -75,16 +41,11 @@ from .tables import (
     print_status_summary_table,
     print_summary_table,
 )
-from .utils import (
-    count_repositories,
-    resolve_path,
-)
+from .utils import count_repositories, resolve_path
 from .validation import validate_configuration
 
 
-def load_and_validate_configuration(
-    config_path: Path,
-) -> ValidatedConfiguration:
+def load_and_validate_configuration(config_path: Path) -> ValidatedConfiguration:
     """
     Load and validate an application configuration file.
 
@@ -167,23 +128,15 @@ def run_sync(
         return EXIT_CONFIGURATION_ERROR
 
     if refresh_result is not None:
-        configuration = without_repository_path(
-            configuration,
-            Path(refresh_result["path"]),
-        )
+        configuration = without_repository_path(configuration, Path(refresh_result["path"]))
 
     if show_configuration:
-        _print_configuration_summary(
-            configuration=configuration,
-            config_path=resolved_config_path,
-        )
+        _print_configuration_summary(configuration=configuration, config_path=resolved_config_path)
 
     if show_configuration_table:
         print_section("Synchronisation Plan")
 
-        print_configuration_table(
-            organisations=configuration["organisations"],
-        )
+        print_configuration_table(organisations=configuration["organisations"])
 
     result_callback = _print_repository_result if show_repository_output else None
     configuration_result = _configuration_sync_result(refresh_result)
@@ -198,9 +151,7 @@ def run_sync(
             workers=DEFAULT_WORKER_COUNT if workers is None else workers,
             show_progress=show_progress,
             result_callback=result_callback,
-            already_completed=(
-                (configuration_result,) if configuration_result is not None else ()
-            ),
+            already_completed=((configuration_result,) if configuration_result is not None else ()),
         )
     except RepositorySyncError as exc:
         print_error(str(exc))
@@ -212,12 +163,7 @@ def run_sync(
     if configuration_result is not None:
         results = [configuration_result, *results]
 
-    _print_sync_output(
-        results=results,
-        show_results_table=show_results_table,
-        show_failure_table=show_failure_table,
-        show_summary_table=show_summary_table,
-    )
+    _print_sync_output(results=results, show_results_table=show_results_table, show_failure_table=show_failure_table, show_summary_table=show_summary_table)
 
     if synchronisation_succeeded(results):
         return EXIT_SUCCESS
@@ -252,22 +198,12 @@ def run_status(
 
     mode = "offline" if offline else "online"
     print_section(f"Status check ({mode})")
-    configuration_status = _configuration_status_result(
-        configuration_repository_status_message(
-            resolved_config_path,
-            offline=offline,
-        ),
-    )
+    configuration_status = _configuration_status_result(configuration_repository_status_message(resolved_config_path, offline=offline))
 
     if configuration_status is not None:
-        configuration = without_repository_path(
-            configuration,
-            Path(configuration_status["path"]),
-        )
+        configuration = without_repository_path(configuration, Path(configuration_status["path"]))
 
-        if show_repository_output and not (
-            ignore_clean and configuration_status["status"] == "clean"
-        ):
+        if show_repository_output and not (ignore_clean and configuration_status["status"] == "clean"):
             print_status_check(
                 configuration_status["status"],
                 configuration_status["organisation"],
@@ -282,12 +218,7 @@ def run_status(
         total_repositories += 1
 
     try:
-        with repository_progress(
-            total=total_repositories,
-            action="CHECK",
-            detail="Checking repository status.",
-            disable=not show_progress,
-        ) as (progress, progress_task):
+        with repository_progress(total=total_repositories, action="CHECK", detail="Checking repository status.", disable=not show_progress) as (progress, progress_task):
             if configuration_status is not None:
                 set_overall_repository(
                     progress,
@@ -297,57 +228,23 @@ def run_status(
                     repository_name=configuration_status["repository"],
                     detail=configuration_status["message"],
                 )
-                advance_overall_repository(
-                    progress,
-                    progress_task,
-                    detail=configuration_status["message"],
-                )
+                advance_overall_repository(progress, progress_task, detail=configuration_status["message"])
 
             def handle_result(result: RepositoryStatusResult) -> None:
-                set_overall_repository(
-                    progress,
-                    progress_task,
-                    action="CHECKED",
-                    organisation_name=result["organisation"],
-                    repository_name=result["repository"],
-                    detail=result["message"],
-                )
+                set_overall_repository(progress, progress_task, action="CHECKED", organisation_name=result["organisation"], repository_name=result["repository"], detail=result["message"])
 
-                if show_repository_output and not (
-                    ignore_clean and result["status"] == "clean"
-                ):
-                    print_status_check(
-                        result["status"],
-                        result["organisation"],
-                        result["repository"],
-                        message=result["message"],
-                        path=Path(result["path"]),
-                    )
+                if show_repository_output and not (ignore_clean and result["status"] == "clean"):
+                    print_status_check(result["status"], result["organisation"], result["repository"], message=result["message"], path=Path(result["path"]))
 
-                advance_overall_repository(
-                    progress,
-                    progress_task,
-                    detail=result["message"],
-                )
+                advance_overall_repository(progress, progress_task, detail=result["message"])
 
-            results = collect_repository_statuses(
-                configuration,
-                offline=offline,
-                workers=DEFAULT_WORKER_COUNT if workers is None else workers,
-                result_callback=handle_result,
-            )
+            results = collect_repository_statuses(configuration, offline=offline, workers=DEFAULT_WORKER_COUNT if workers is None else workers, result_callback=handle_result)
 
             if configuration_status is not None:
                 results = [configuration_status, *results]
 
             clean_count = sum(result["status"] == "clean" for result in results)
-            finish_overall_progress(
-                progress,
-                progress_task,
-                detail=(
-                    f"{clean_count} clean, {len(results) - clean_count} not clean."
-                ),
-            )
+            finish_overall_progress(progress, progress_task, detail=(f"{clean_count} clean, {len(results) - clean_count} not clean."))
     except RepositorySyncError as exc:
         print_error(str(exc))
         return EXIT_FAILURE
@@ -355,11 +252,7 @@ def run_status(
         print_system("Status check interrupted by the user.")
         return EXIT_FAILURE
 
-    displayed_results = [
-        result
-        for result in results
-        if not (ignore_clean and result["status"] == "clean")
-    ]
+    displayed_results = [result for result in results if not (ignore_clean and result["status"] == "clean")]
 
     if show_results_table:
         print_section("Results")
@@ -381,11 +274,7 @@ def run_status(
     return EXIT_FAILURE
 
 
-def run_validate(
-    *,
-    config_path: Path,
-    show_header: bool = True,
-) -> int:
+def run_validate(*, config_path: Path, show_header: bool = True) -> int:
     """
     Validate a repository synchronisation configuration.
 
@@ -427,11 +316,7 @@ def run_validate(
     return EXIT_SUCCESS
 
 
-def run_plan(
-    *,
-    config_path: Path,
-    show_header: bool = True,
-) -> int:
+def run_plan(*, config_path: Path, show_header: bool = True) -> int:
     """
     Display the resolved repository synchronisation plan.
 
@@ -461,25 +346,16 @@ def run_plan(
         print_error(str(exc))
         return EXIT_CONFIGURATION_ERROR
 
-    _print_configuration_summary(
-        configuration=configuration,
-        config_path=resolved_config_path,
-    )
+    _print_configuration_summary(configuration=configuration, config_path=resolved_config_path)
 
     print_section("Synchronisation Plan")
 
-    print_configuration_table(
-        organisations=configuration["organisations"],
-    )
+    print_configuration_table(organisations=configuration["organisations"])
 
     return EXIT_SUCCESS
 
 
-def _print_configuration_summary(
-    *,
-    configuration: ValidatedConfiguration,
-    config_path: Path,
-) -> None:
+def _print_configuration_summary(*, configuration: ValidatedConfiguration, config_path: Path) -> None:
     """
     Print the common validated configuration summary.
 
@@ -492,24 +368,17 @@ def _print_configuration_summary(
     """
 
     print_configuration_summary(
-        config_path=config_path,
-        clone_protocol=configuration["config"]["clone_protocol"],
-        organisation_count=len(configuration["organisations"]),
-        repository_count=count_repositories(configuration),
+        config_path=config_path, clone_protocol=configuration["config"]["clone_protocol"], organisation_count=len(configuration["organisations"]), repository_count=count_repositories(configuration)
     )
 
 
-def _configuration_sync_result(
-    refresh_result: dict[str, str] | None,
-) -> RepositoryResult | None:
+def _configuration_sync_result(refresh_result: dict[str, str] | None) -> RepositoryResult | None:
     """Turn a configuration-repository update into a normal sync result."""
 
     if refresh_result is None:
         return None
 
-    clone_protocol: CloneProtocol = (
-        "https" if refresh_result["clone_protocol"] == "https" else "ssh"
-    )
+    clone_protocol: CloneProtocol = "https" if refresh_result["clone_protocol"] == "https" else "ssh"
 
     return build_result(
         organisation_name=refresh_result["organisation"],
@@ -523,9 +392,7 @@ def _configuration_sync_result(
     )
 
 
-def _configuration_status_result(
-    status_result: dict[str, str | int] | None,
-) -> RepositoryStatusResult | None:
+def _configuration_status_result(status_result: dict[str, str | int] | None) -> RepositoryStatusResult | None:
     """Turn a configuration-repository inspection into a normal status result."""
 
     if status_result is None:
@@ -542,9 +409,7 @@ def _configuration_status_result(
     }
 
 
-def _print_repository_result(
-    result: RepositoryResult,
-) -> None:
+def _print_repository_result(result: RepositoryResult) -> None:
     """
     Print one completed repository result.
 
@@ -559,31 +424,13 @@ def _print_repository_result(
     result_status = result["result"]
 
     if result_status == "failed":
-        print_repository_failure(
-            status=result_status,
-            organisation_name=result["organisation"],
-            repository_name=result["repository"],
-            message=result["message"],
-            path=repository_path,
-        )
+        print_repository_failure(status=result_status, organisation_name=result["organisation"], repository_name=result["repository"], message=result["message"], path=repository_path)
         return
 
-    print_repository_result(
-        status=result_status,
-        organisation_name=result["organisation"],
-        repository_name=result["repository"],
-        message=result["message"],
-        path=repository_path,
-    )
+    print_repository_result(status=result_status, organisation_name=result["organisation"], repository_name=result["repository"], message=result["message"], path=repository_path)
 
 
-def _print_sync_output(
-    *,
-    results: list[RepositoryResult],
-    show_results_table: bool,
-    show_failure_table: bool,
-    show_summary_table: bool,
-) -> None:
+def _print_sync_output(*, results: list[RepositoryResult], show_results_table: bool, show_failure_table: bool, show_summary_table: bool) -> None:
     """
     Print final synchronisation output.
 
@@ -618,19 +465,10 @@ def _print_sync_output(
     if show_summary_table:
         print_summary_table(results)
 
-    print_completion_summary(
-        total=counts["total"],
-        cloned=counts["cloned"],
-        updated=counts["updated"],
-        skipped=counts["skipped"],
-        failed=counts["failed"],
-        show_totals=not show_summary_table,
-    )
+    print_completion_summary(total=counts["total"], cloned=counts["cloned"], updated=counts["updated"], skipped=counts["skipped"], failed=counts["failed"], show_totals=not show_summary_table)
 
 
-def inspection_to_dict(
-    inspection: RepositoryInspection,
-) -> dict[str, object]:
+def inspection_to_dict(inspection: RepositoryInspection) -> dict[str, object]:
     """
     Convert a repository inspection into a plain dictionary.
 
@@ -653,9 +491,7 @@ def inspection_to_dict(
     }
 
 
-def print_command_start(
-    command_name: str,
-) -> None:
+def print_command_start(command_name: str) -> None:
     """
     Print a compact command start message.
 

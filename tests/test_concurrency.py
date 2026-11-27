@@ -9,10 +9,7 @@ import time
 
 import pytest
 
-from lupaxa.github_repo_sync.concurrency import (
-    default_worker_count,
-    run_ordered_tasks,
-)
+from lupaxa.github_repo_sync.concurrency import default_worker_count, run_ordered_tasks
 from lupaxa.github_repo_sync.constants import DEFAULT_WORKER_COUNT
 
 
@@ -31,12 +28,7 @@ def test_run_ordered_tasks_emits_in_submission_order() -> None:
             time.sleep(0.08)
         return name
 
-    results = run_ordered_tasks(
-        ["first", "second", "third"],
-        work,
-        workers=3,
-        on_result=lambda _index, value: emitted.append(value),
-    )
+    results = run_ordered_tasks(["first", "second", "third"], work, workers=3, on_result=lambda _index, value: emitted.append(value))
 
     assert results == ["first", "second", "third"]
     assert emitted == ["first", "second", "third"]
@@ -61,20 +53,12 @@ def test_run_ordered_tasks_raises_after_emitting_prior_results() -> None:
         return name
 
     with pytest.raises(RuntimeError, match="boom"):
-        run_ordered_tasks(
-            ["first", "second", "third"],
-            work,
-            workers=3,
-            on_result=lambda _index, value: emitted.append(value),
-        )
+        run_ordered_tasks(["first", "second", "third"], work, workers=3, on_result=lambda _index, value: emitted.append(value))
 
     assert emitted == ["first"]
 
 
-def test_collect_repository_statuses_callbacks_in_config_order(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_collect_repository_statuses_callbacks_in_config_order(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     from lupaxa.github_repo_sync.commands import load_and_validate_configuration
     from lupaxa.github_repo_sync.status import collect_repository_statuses
 
@@ -114,18 +98,10 @@ def test_collect_repository_statuses_callbacks_in_config_order(
             "behind": 0,
         }
 
-    monkeypatch.setattr(
-        "lupaxa.github_repo_sync.status.check_repository_status",
-        check,
-    )
+    monkeypatch.setattr("lupaxa.github_repo_sync.status.check_repository_status", check)
 
     seen: list[str] = []
-    results = collect_repository_statuses(
-        configuration,
-        offline=True,
-        workers=3,
-        result_callback=lambda item: seen.append(item["repository"]),
-    )
+    results = collect_repository_statuses(configuration, offline=True, workers=3, result_callback=lambda item: seen.append(item["repository"]))
 
     assert [result["repository"] for result in results] == [
         "alpha",
@@ -154,9 +130,7 @@ def test_workers_rejects_zero() -> None:
         parser.parse_args(["--workers", "0"])
 
 
-def test_main_passes_workers_to_run_sync(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_main_passes_workers_to_run_sync(monkeypatch: pytest.MonkeyPatch) -> None:
     from lupaxa.github_repo_sync.cli import main
 
     seen: dict[str, object] = {}

@@ -22,11 +22,7 @@ class RepositorySyncError(Exception):
 
     result: RepositoryFailureStatus
 
-    def __init__(
-        self,
-        message: str,
-        result: RepositoryFailureStatus = "failed",
-    ) -> None:
+    def __init__(self, message: str, result: RepositoryFailureStatus = "failed") -> None:
         """
         Initialise a repository synchronisation error.
 

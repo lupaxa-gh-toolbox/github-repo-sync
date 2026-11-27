@@ -8,16 +8,10 @@ import os
 from pathlib import Path
 from typing import TypeGuard
 
-from .models import (
-    RepositoryInspectionStatus,
-    RepositoryProblemStatus,
-    ValidatedConfiguration,
-)
+from .models import RepositoryInspectionStatus, RepositoryProblemStatus, ValidatedConfiguration
 
 
-def is_repository_problem_status(
-    status: RepositoryInspectionStatus,
-) -> TypeGuard[RepositoryProblemStatus]:
+def is_repository_problem_status(status: RepositoryInspectionStatus) -> TypeGuard[RepositoryProblemStatus]:
     """
     Check whether an inspection status represents a repository problem.
 
@@ -77,9 +71,7 @@ def abbreviate_home_path(path: Path) -> str:
     return str(Path("~") / relative_path)
 
 
-def count_repositories(
-    configuration: ValidatedConfiguration,
-) -> int:
+def count_repositories(configuration: ValidatedConfiguration) -> int:
     """
     Count all configured repositories.
 
@@ -91,7 +83,4 @@ def count_repositories(
 
     """
 
-    return sum(
-        len(organisation["repositories"])
-        for organisation in configuration["organisations"]
-    )
+    return sum(len(organisation["repositories"]) for organisation in configuration["organisations"])

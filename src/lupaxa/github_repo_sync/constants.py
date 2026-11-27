@@ -54,19 +54,10 @@ PROGRAM_VERSION_STRING: Final[str] = f"{PROGRAM_NAME} v{PROGRAM_VERSION}"
 
 DEFAULT_CONFIG_BASENAME: Final[str] = ".github-repo-sync"
 DEFAULT_CONFIG_DIRECTORY_BASENAME: Final[str] = "github-repo-sync"
-DEFAULT_CONFIG_EXTENSIONS: Final[tuple[str, ...]] = (
-    ".yaml",
-    ".yml",
-    ".json",
-    ".json5",
-)
+DEFAULT_CONFIG_EXTENSIONS: Final[tuple[str, ...]] = (".yaml", ".yml", ".json", ".json5")
 DEFAULT_CONFIG_HOME: Final[Path] = Path.home()
-DEFAULT_CONFIG_DIRECTORY: Final[Path] = (
-    DEFAULT_CONFIG_HOME / ".config" / "github-repo-sync"
-)
-DEFAULT_CONFIG_FILENAME: Final[Path] = (
-    DEFAULT_CONFIG_DIRECTORY / f"{DEFAULT_CONFIG_DIRECTORY_BASENAME}.yaml"
-)
+DEFAULT_CONFIG_DIRECTORY: Final[Path] = DEFAULT_CONFIG_HOME / ".config" / "github-repo-sync"
+DEFAULT_CONFIG_FILENAME: Final[Path] = DEFAULT_CONFIG_DIRECTORY / f"{DEFAULT_CONFIG_DIRECTORY_BASENAME}.yaml"
 
 DEFAULT_CONSOLE_WIDTH: Final[int] = 180
 MIN_CONSOLE_WIDTH: Final[int] = 80
